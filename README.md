@@ -42,3 +42,15 @@
 ## Авторство
 
 TRACE Lite — проект для демонстрации возможностей анализа финансовых транзакций.
+<div align="center">
+
+# TRACE Lite
+### Финансовый терминал расследований
+
+<p>Платформа анализа финансовых транзакций</p>
+
+<a href="https://ТВОЙ-ЛОГИН.github.io/trace-lite/">
+  <img src="https://img.shields.io/badge/ОТКРЫТЬ_TRACE_LITE-2ea44f?style=for-the-badge" />
+</a>
+
+</div>
