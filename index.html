@@ -1,0 +1,2378 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TRACE Lite — Financial Monitoring Terminal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================================
+       1. DESIGN TOKENS & DUAL THEME (DARK / LIGHT)
+       ===================================================================== */
+    :root {
+      --bg: #070B14;
+      --bg-2: #0D1322;
+      --card: #11192C;
+      --card-2: #162038;
+      --border: #23304F;
+      --border-hi: #364A78;
+      --text: #E8EEF9;
+      --text-2: #9FB0CE;
+      --text-3: #6E80A3;
+      --accent: #3B82F6;
+      --accent-2: #2563EB;
+      --accent-bg: rgba(59, 130, 246, 0.14);
+      --danger: #F43F5E;
+      --danger-bg: rgba(244, 63, 94, 0.15);
+      --warn: #F59E0B;
+      --warn-bg: rgba(245, 158, 11, 0.15);
+      --ok: #10B981;
+      --ok-bg: rgba(16, 185, 129, 0.14);
+      --purple: #A855F7;
+      --purple-bg: rgba(168, 85, 247, 0.15);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    html[data-theme="light"] {
+      --bg: #F3F6FB;
+      --bg-2: #FFFFFF;
+      --card: #FFFFFF;
+      --card-2: #F8FAFC;
+      --border: #D8E1EE;
+      --border-hi: #B8C7DC;
+      --text: #0F172A;
+      --text-2: #475569;
+      --text-3: #64748B;
+      --accent: #2563EB;
+      --accent-2: #1D4ED8;
+      --accent-bg: rgba(37, 99, 235, 0.1);
+      --danger: #E11D48;
+      --danger-bg: rgba(225, 29, 72, 0.1);
+      --warn: #D97706;
+      --warn-bg: rgba(217, 119, 6, 0.12);
+      --ok: #059669;
+      --ok-bg: rgba(5, 150, 105, 0.1);
+      --purple: #7C3AED;
+      --purple-bg: rgba(124, 58, 237, 0.1);
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; letter-spacing: normal; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+      background: var(--bg); color: var(--text);
+      font-size: 13.5px; line-height: 1.45;
+      min-height: 100vh; min-height: 100dvh;
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+    /* =====================================================================
+       2. TOP BAR & 8-TAB NAVIGATION
+       ===================================================================== */
+    .diag-banner {
+      display: none; background: var(--danger); color: #fff;
+      padding: 8px 14px; font-size: 12px; font-weight: 600; text-align: center;
+    }
+    .diag-banner.show { display: block; }
+
+    .topbar { position: sticky; top: 0; z-index: 40; background: var(--bg-2); border-bottom: 1px solid var(--border); }
+    .topbar-row {
+      max-width: 1520px; margin: 0 auto;
+      padding: 8px calc(14px + env(safe-area-inset-right, 0px)) 8px calc(14px + env(safe-area-inset-left, 0px));
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), #06B6D4);
+      display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 14px; flex-shrink: 0;
+    }
+    .brand-title { font-weight: 800; font-size: 15px; color: var(--text); line-height: 1.15; }
+    .brand-sub { font-size: 11px; color: var(--text-3); }
+    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .ethics-strip {
+      background: var(--accent-bg); border-bottom: 1px solid var(--border);
+      padding: 6px calc(14px + env(safe-area-inset-right, 0px)) 6px calc(14px + env(safe-area-inset-left, 0px));
+      font-size: 11.5px; color: var(--text-2);
+    }
+    .ethics-inner {
+      max-width: 1520px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+
+    .tabs-bar { background: var(--bg-2); border-bottom: 1px solid var(--border); overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .tabs-inner {
+      max-width: 1520px; margin: 0 auto;
+      padding: 6px calc(14px + env(safe-area-inset-right, 0px)) 6px calc(14px + env(safe-area-inset-left, 0px));
+      display: flex; gap: 6px; flex-wrap: nowrap;
+    }
+    .tab-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      min-height: 38px; padding: 7px 12px; border-radius: 9px;
+      border: 1px solid transparent; background: transparent;
+      color: var(--text-2); font-size: 12.5px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; touch-action: manipulation;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .tab-btn:hover { background: var(--card-2); color: var(--text); }
+    .tab-btn.active { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
+    .tab-badge {
+      padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+      background: var(--card-2); color: var(--text-2); border: 1px solid var(--border);
+    }
+    .tab-btn.active .tab-badge { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* =====================================================================
+       3. WORKSPACE, CARDS, BUTTONS, INPUTS, TABLES
+       ===================================================================== */
+    .main {
+      max-width: 1520px; margin: 0 auto;
+      padding: 14px calc(14px + env(safe-area-inset-right, 0px)) calc(56px + env(safe-area-inset-bottom, 0px)) calc(14px + env(safe-area-inset-left, 0px));
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 12px; min-width: 0; max-width: 100%;
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .card-title { font-size: 14px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 6px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    .grid-2 > *, .grid-3 > *, .grid-4 > *, .grid-5 > * { min-width: 0; }
+
+    .kpi { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; }
+    .kpi-label { font-size: 11px; color: var(--text-3); font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 5px; }
+    .kpi-val { font-size: 19px; font-weight: 800; color: var(--text); }
+    .kpi-hint { font-size: 11px; color: var(--text-2); margin-top: 2px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 38px; padding: 7px 12px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+      font-size: 12.5px; font-weight: 600; cursor: pointer; touch-action: manipulation;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    }
+    .btn:hover { border-color: var(--border-hi); background: var(--card); }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+    .btn-danger { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+    .btn-ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+    .btn-xs { min-height: 32px; padding: 4px 9px; font-size: 11.5px; border-radius: 7px; }
+    .btn-icon { width: 38px; height: 38px; padding: 0; }
+
+    .help-q {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 20px; height: 20px; border-radius: 999px;
+      border: 1px solid var(--border-hi); background: var(--card-2); color: var(--text-2);
+      font-size: 11px; font-weight: 700; cursor: pointer; touch-action: manipulation; flex-shrink: 0;
+    }
+    .help-q:hover { border-color: var(--accent); color: var(--accent); }
+
+    .input, .select {
+      min-height: 38px; padding: 7px 10px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--bg-2); color: var(--text);
+      font-size: 13px; font-family: inherit; outline: none; max-width: 100%;
+    }
+    .input:focus, .select:focus { border-color: var(--accent); }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      border: 1px solid transparent; white-space: nowrap;
+    }
+    .pill-high { background: var(--danger-bg); color: var(--danger); border-color: rgba(244,63,94,0.35); }
+    .pill-med { background: var(--warn-bg); color: var(--warn); border-color: rgba(245,158,11,0.35); }
+    .pill-low { background: var(--ok-bg); color: var(--ok); border-color: rgba(16,185,129,0.35); }
+    .pill-info { background: var(--accent-bg); color: var(--accent); border-color: rgba(59,130,246,0.35); }
+    .pill-purple { background: var(--purple-bg); color: var(--purple); border-color: rgba(168,85,247,0.35); }
+
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { background: var(--card-2); color: var(--text-2); font-size: 11.5px; font-weight: 700; position: sticky; top: 0; }
+    tr:hover td { background: var(--accent-bg); }
+    .link-btn {
+      background: none; border: none; padding: 0; color: var(--accent);
+      font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 600;
+      cursor: pointer; text-decoration: underline; text-underline-offset: 2px; touch-action: manipulation;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border-hi); border-radius: 12px; padding: 16px;
+      background: var(--card-2); text-align: center; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone.drag { border-color: var(--accent); background: var(--accent-bg); }
+
+    .city-wrap { position: relative; display: inline-flex; align-items: center; min-width: 190px; }
+    .city-wrap .input { width: 100%; padding-right: 30px; }
+    .city-clear {
+      position: absolute; right: 6px; width: 22px; height: 22px; border-radius: 999px;
+      border: none; background: var(--card-2); color: var(--text-2);
+      cursor: pointer; display: none; align-items: center; justify-content: center; font-size: 12px;
+    }
+    .city-clear.show { display: inline-flex; }
+    .city-dd {
+      position: absolute; top: calc(100% + 4px); left: 0; right: 0; min-width: 220px; z-index: 55;
+      background: var(--card); border: 1px solid var(--border-hi); border-radius: 9px;
+      box-shadow: var(--shadow); max-height: 220px; overflow-y: auto; overscroll-behavior: contain;
+      display: none !important; pointer-events: none !important;
+    }
+    .city-dd.open { display: block !important; pointer-events: auto !important; }
+    .city-opt {
+      width: 100%; text-align: left; padding: 8px 10px; border: none; background: transparent;
+      color: var(--text); font-size: 12.5px; cursor: pointer; display: flex; justify-content: space-between;
+    }
+    .city-opt:hover { background: var(--accent-bg); }
+
+    .lang-wrap { position: relative; }
+    .lang-dd {
+      position: absolute; top: calc(100% + 6px); right: 0; z-index: 65; width: 175px;
+      background: var(--card); border: 1px solid var(--border-hi); border-radius: 10px;
+      box-shadow: var(--shadow); padding: 4px;
+      display: none !important; pointer-events: none !important;
+    }
+    .lang-dd.open { display: block !important; pointer-events: auto !important; }
+    .lang-opt {
+      width: 100%; display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px; border: none; border-radius: 7px; background: transparent;
+      color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: left;
+    }
+    .lang-opt:hover, .lang-opt.active { background: var(--accent-bg); color: var(--accent); }
+    .flag-svg { width: 18px; height: 13px; border-radius: 2px; flex-shrink: 0; box-shadow: 0 0 0 1px rgba(128,128,128,0.25); }
+
+    .risk-item {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 11px;
+      padding: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .risk-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .rule-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .svg-box {
+      width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+    }
+    .svg-box svg { display: block; max-width: 100%; height: auto; }
+
+    /* =====================================================================
+       4. MODALS, AI DRAWER & FULLSCREEN RED TAMPER WARNING OVERLAY
+       ===================================================================== */
+    .backdrop {
+      position: fixed; inset: 0; z-index: 80; background: rgba(2, 6, 23, 0.68);
+      display: none !important; pointer-events: none !important;
+      align-items: center; justify-content: center; padding: 12px;
+    }
+    .backdrop.open { display: flex !important; pointer-events: auto !important; }
+    .modal {
+      width: 100%; max-width: 680px; max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain;
+      background: var(--card); border: 1px solid var(--border-hi); border-radius: 14px;
+      box-shadow: var(--shadow); padding: 16px;
+    }
+
+    /* Fullscreen Red Tamper Overlay with Close Button RIGHT ABOVE the alert */
+    .tamper-overlay {
+      position: fixed; inset: 0; z-index: 115;
+      background: rgba(153, 27, 27, 0.94);
+      backdrop-filter: blur(6px);
+      display: none !important; pointer-events: none !important;
+      flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px; text-align: center;
+    }
+    .tamper-overlay.open { display: flex !important; pointer-events: auto !important; }
+    .tamper-close-top {
+      margin-bottom: 16px;
+      min-height: 46px; padding: 10px 26px; border-radius: 999px;
+      border: 2px solid #FFFFFF; background: #FFFFFF; color: #991B1B;
+      font-size: 15px; font-weight: 800; cursor: pointer; touch-action: manipulation;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .tamper-close-top:hover { background: #FEE2E2; }
+    .tamper-box {
+      width: 100%; max-width: 560px;
+      background: rgba(69, 10, 10, 0.92);
+      border: 2px solid #FCA5A5; border-radius: 16px;
+      padding: 24px 20px; color: #FFFFFF;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .tamper-title { font-size: 22px; font-weight: 800; color: #FECACA; margin: 10px 0 8px; }
+    .tamper-desc { font-size: 14px; color: #FEE2E2; line-height: 1.5; margin-bottom: 14px; }
+    .tamper-hash {
+      background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(252, 165, 165, 0.4);
+      border-radius: 10px; padding: 10px; font-size: 11.5px; color: #FCA5A5;
+      word-break: break-all; text-align: left; margin-bottom: 14px;
+    }
+
+    .ai-backdrop {
+      position: fixed; inset: 0; z-index: 90; background: rgba(2, 6, 23, 0.55);
+      display: none !important; pointer-events: none !important;
+    }
+    .ai-backdrop.open { display: block !important; pointer-events: auto !important; }
+    .ai-drawer {
+      position: fixed; top: 0; right: 0; z-index: 95;
+      width: 100%; max-width: 440px; height: 100vh; height: 100dvh;
+      background: var(--card); border-left: 1px solid var(--border-hi); box-shadow: var(--shadow);
+      display: none !important; pointer-events: none !important; flex-direction: column;
+    }
+    .ai-drawer.open { display: flex !important; pointer-events: auto !important; }
+    .ai-head {
+      padding: 12px 14px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--bg-2);
+    }
+    .ai-ctx-bar {
+      padding: 7px 14px; border-bottom: 1px solid var(--border);
+      background: var(--accent-bg); font-size: 11.5px; color: var(--text-2);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    }
+    .ai-msgs {
+      flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+      padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .msg {
+      max-width: 92%; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.48;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .msg-user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+    .msg-bot { align-self: flex-start; background: var(--card-2); border: 1px solid var(--border); color: var(--text); border-bottom-left-radius: 4px; }
+    .msg-meta { font-size: 10.5px; color: var(--text-3); margin-bottom: 4px; font-weight: 600; }
+    .ai-chips {
+      padding: 8px 12px 4px; display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      border-top: 1px solid var(--border);
+    }
+    .ai-foot {
+      padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+      display: flex; gap: 8px; align-items: flex-end; background: var(--bg-2);
+    }
+    .ai-input {
+      flex: 1; min-height: 42px; max-height: 110px; resize: none;
+      padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-family: inherit; font-size: 16px; outline: none;
+    }
+    .ai-input:focus { border-color: var(--accent); }
+
+    .toast {
+      position: fixed; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
+      z-index: 125; background: var(--text); color: var(--bg);
+      padding: 9px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      box-shadow: var(--shadow); display: none; pointer-events: none;
+    }
+    .toast.show { display: block; }
+    input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+    @media (max-width: 980px) {
+      .grid-5, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .grid-5, .grid-4 { grid-template-columns: 1fr; }
+      .brand-sub { display: none; }
+    }
+    @media print {
+      html, body { background: #fff !important; color: #000 !important; }
+      .topbar, .tabs-bar, .ethics-strip, .ai-drawer, .ai-backdrop, .tamper-overlay, .toast, .no-print { display: none !important; }
+      .card { border: 1px solid #ccc; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <noscript>
+    <div style="padding:14px;background:#E11D48;color:#FFFFFF;font-family:sans-serif;font-size:13px;font-weight:700;text-align:center;">
+      JavaScript is disabled. Open this file in Chrome, Safari, Edge, or Firefox.
+    </div>
+  </noscript>
+  <div id="diagBanner" class="diag-banner" role="alert"></div>
+
+  <!-- FULLSCREEN RED TAMPER WARNING OVERLAY (CLOSE BUTTON ABOVE THE WARNING) -->
+  <div class="tamper-overlay" id="tamperOverlay" role="alertdialog" aria-modal="true">
+    <button type="button" class="tamper-close-top" id="btnCloseTamperTop">✕ Закрыть</button>
+    <div class="tamper-box">
+      <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#FCA5A5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+      <div class="tamper-title" id="tamperTitle">ВНИМАНИЕ! ОБНАРУЖЕНА ПОДМЕНА ДАННЫХ</div>
+      <div class="tamper-desc" id="tamperDesc">Контрольная сумма SHA-256 не совпадает с исходным снимком файла. Возможна модификация или удаление записей.</div>
+      <div class="tamper-hash mono" id="tamperHashInfo"></div>
+      <button type="button" class="btn btn-ok" id="btnRestoreTamper">Восстановить целостность (снять тест)</button>
+    </div>
+  </div>
+
+  <!-- TOP HEADER -->
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <div class="brand-logo">TL</div>
+        <div>
+          <div class="brand-title">TRACE Lite</div>
+          <div class="brand-sub" data-i18n="subtitle"></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="btn btn-icon" id="btnTheme" aria-label="Theme">
+          <svg id="iconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="iconSun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+
+        <div class="lang-wrap">
+          <button type="button" class="btn" id="btnLang" aria-haspopup="listbox">
+            <span id="langFlagNow"></span>
+            <span id="langCodeNow">RU</span>
+          </button>
+          <div class="lang-dd" id="langDd" role="listbox"></div>
+        </div>
+
+        <button type="button" class="btn no-print" id="btnPrintReport" data-i18n="printPdf"></button>
+
+        <button type="button" class="btn btn-primary" id="btnOpenAi">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span data-i18n="aiBtn"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="ethics-strip">
+    <div class="ethics-inner">
+      <span data-i18n="ethicsNote"></span>
+      <span class="mono" style="font-size:11px;color:var(--ok)" id="integrityPill">SHA-256: OK</span>
+    </div>
+  </div>
+
+  <!-- 8-TAB NAVIGATION BAR -->
+  <nav class="tabs-bar">
+    <div class="tabs-inner">
+      <button type="button" class="tab-btn active" data-tab="data"><span data-i18n="tabData"></span> <span class="tab-badge" id="bdgData">0</span></button>
+      <button type="button" class="tab-btn" data-tab="risks"><span data-i18n="tabRisks"></span> <span class="tab-badge" id="bdgRisks">0</span></button>
+      <button type="button" class="tab-btn" data-tab="graph"><span data-i18n="tabGraph"></span> <span class="tab-badge" id="bdgGraph">0</span></button>
+      <button type="button" class="tab-btn" data-tab="links"><span data-i18n="tabLinks"></span> <span class="tab-badge" id="bdgLinks">0</span></button>
+      <button type="button" class="tab-btn" data-tab="crypto"><span data-i18n="tabCrypto"></span> <span class="tab-badge" id="bdgCrypto">0</span></button>
+      <button type="button" class="tab-btn" data-tab="calib"><span data-i18n="tabCalib"></span></button>
+      <button type="button" class="tab-btn" data-tab="audit"><span data-i18n="tabAudit"></span> <span class="tab-badge" id="bdgAudit">0</span></button>
+      <button type="button" class="tab-btn" data-tab="export"><span data-i18n="tabExport"></span></button>
+    </div>
+  </nav>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="main">
+    <!-- TAB 1: DATA -->
+    <section class="tab-panel active" id="panel-data">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span data-i18n="uploadTitle"></span> <button type="button" class="help-q" data-help="csv">?</button></div>
+            <span class="pill pill-info" id="datasetSourceTag">demo_1000.csv</span>
+          </div>
+          <div class="dropzone" id="dropzone">
+            <div style="font-weight:700;font-size:13.5px" data-i18n="dropText"></div>
+            <div style="font-size:11.5px;color:var(--text-3)">UTF-8: transaction_id, timestamp, sender_account, receiver_account, amount, channel, city, sender_account_age_days</div>
+            <input type="file" id="csvInput" accept=".csv,.txt,text/csv,text/plain,application/vnd.ms-excel" style="display:none" />
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px">
+              <button type="button" class="btn btn-primary btn-xs" id="btnPickCsv" data-i18n="pickCsv"></button>
+              <button type="button" class="btn btn-xs" id="btnLoadDemo" data-i18n="loadDemo"></button>
+              <button type="button" class="btn btn-xs" id="btnAskScreenData" data-i18n="askScreenAi"></button>
+            </div>
+          </div>
+          <div id="csvAuditBox" style="margin-top:10px;font-size:12px;color:var(--text-2)"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span data-i18n="scannerTitle"></span> <button type="button" class="help-q" data-help="scanner">?</button></div>
+            <span class="pill pill-high" id="scannerLevelPill">—</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+            <div id="scannerGauge" style="width:108px;height:108px;flex-shrink:0"></div>
+            <div style="flex:1;min-width:190px">
+              <div style="font-size:12.5px;color:var(--text-2);margin-bottom:8px" id="scannerSummaryText"></div>
+              <div id="scannerTop3" style="display:flex;flex-direction:column;gap:6px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-5" style="margin-bottom:12px" id="dataKpis"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title" data-i18n="tableTitle"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <input type="text" class="input" id="searchData" data-i18n-ph="searchPh" style="width:170px" />
+            <div class="city-wrap">
+              <input type="text" class="input" id="cityData" data-i18n-ph="cityPh" autocomplete="off" />
+              <button type="button" class="city-clear" id="cityClearData" aria-label="Clear">×</button>
+              <div class="city-dd" id="cityDdData"></div>
+            </div>
+            <select class="select" id="channelData">
+              <option value="" data-i18n="allChannels"></option>
+              <option value="mobile">mobile</option>
+              <option value="card">card</option>
+              <option value="web">web</option>
+              <option value="atm">atm</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th data-i18n="colTime"></th>
+                <th data-i18n="colSender"></th>
+                <th data-i18n="colReceiver"></th>
+                <th data-i18n="colAmount"></th>
+                <th data-i18n="colChannel"></th>
+                <th data-i18n="colCity"></th>
+                <th><span data-i18n="colAge"></span> <button type="button" class="help-q" data-help="age" style="margin-left:3px">?</button></th>
+                <th data-i18n="colRisk"></th>
+                <th data-i18n="colStatus"></th>
+              </tr>
+            </thead>
+            <tbody id="dataTbody"></tbody>
+          </table>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;flex-wrap:wrap;gap:8px">
+          <span style="font-size:12px;color:var(--text-3)" id="dataPageInfo"></span>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="btn btn-xs" id="btnPrevPage" data-i18n="prevPage"></button>
+            <button type="button" class="btn btn-xs" id="btnNextPage" data-i18n="nextPage"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: RISKS -->
+    <section class="tab-panel" id="panel-risks">
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-head"><div class="card-title"><span data-i18n="chartDistTitle"></span> <button type="button" class="help-q" data-help="score">?</button></div></div>
+          <div class="svg-box" id="chartDist"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title" data-i18n="chartRulesTitle"></div></div>
+          <div class="svg-box" id="chartRules"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title" data-i18n="chartHoursTitle"></div></div>
+          <div class="svg-box" id="chartHours"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><span data-i18n="riskListTitle"></span> <span class="pill pill-info" id="riskCountPill">0</span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <input type="text" class="input" id="searchRisk" data-i18n-ph="searchPh" style="width:160px" />
+            <div class="city-wrap">
+              <input type="text" class="input" id="cityRisk" data-i18n-ph="cityPh" autocomplete="off" />
+              <button type="button" class="city-clear" id="cityClearRisk" aria-label="Clear">×</button>
+              <div class="city-dd" id="cityDdRisk"></div>
+            </div>
+            <select class="select" id="minScoreRisk">
+              <option value="70" data-i18n="optHigh"></option>
+              <option value="45" data-i18n="optMed"></option>
+              <option value="0" data-i18n="optAll"></option>
+            </select>
+            <select class="select" id="statusFilterRisk"></select>
+          </div>
+        </div>
+        <div id="riskList"></div>
+        <div style="text-align:center;margin-top:8px">
+          <button type="button" class="btn btn-xs" id="btnMoreRisks" style="display:none" data-i18n="showMore"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: GRAPH -->
+    <section class="tab-panel" id="panel-graph">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><span data-i18n="graphTitle"></span> <button type="button" class="help-q" data-help="graph">?</button></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn btn-xs btn-primary" data-gmode="chain" data-i18n="gModeChain"></button>
+            <button type="button" class="btn btn-xs" data-gmode="net" data-i18n="gModeNet"></button>
+            <button type="button" class="btn btn-xs" data-gmode="comm" data-i18n="gModeComm"></button>
+            <button type="button" class="btn btn-xs" id="btnCinema" data-i18n="cinemaBtn"></button>
+            <button type="button" class="btn btn-xs" id="btnGraphSvg">SVG</button>
+            <button type="button" class="btn btn-xs" id="btnGraphPng">PNG</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+          <label style="font-size:12px;color:var(--text-2)" data-i18n="graphSelectLbl"></label>
+          <select class="select" id="graphSelect" style="min-width:240px"></select>
+          <span class="pill pill-info" id="graphInfoPill">—</span>
+        </div>
+        <div class="svg-box" id="graphContainer" style="min-height:290px"></div>
+        <div style="font-size:11.5px;color:var(--text-3);margin-top:8px" data-i18n="graphLegend"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: LINKS & HUBS -->
+    <section class="tab-panel" id="panel-links">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span data-i18n="chainsTitle"></span> <button type="button" class="help-q" data-help="chains">?</button></div>
+            <span class="pill pill-high" id="chainsCountPill">0</span>
+          </div>
+          <div id="chainsList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span data-i18n="hubsTitle"></span> <button type="button" class="help-q" data-help="hubs">?</button></div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <label style="font-size:11.5px;color:var(--text-2)" data-i18n="hubMinLbl"></label>
+              <select class="select" id="hubMinInput" style="min-height:30px;padding:3px 8px">
+                <option value="4">4</option>
+                <option value="5" selected>5</option>
+                <option value="7">7</option>
+                <option value="10">10</option>
+              </select>
+            </div>
+          </div>
+          <div id="hubsList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: CRYPTO -->
+    <section class="tab-panel" id="panel-crypto">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><span data-i18n="cryptoTitle"></span> <button type="button" class="help-q" data-help="crypto">?</button></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <input type="file" id="cryptoCsvInput" accept=".csv,.txt,text/csv,text/plain,application/vnd.ms-excel" style="display:none" />
+            <button type="button" class="btn btn-xs" id="btnPickCrypto" data-i18n="pickCrypto"></button>
+            <button type="button" class="btn btn-primary btn-xs" id="btnLoadDemoCrypto" data-i18n="loadDemoCrypto"></button>
+          </div>
+        </div>
+        <div id="cryptoSummary" style="font-size:12.5px;color:var(--text-2);margin-bottom:10px"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="crFiatId"></th>
+                <th data-i18n="crAcc"></th>
+                <th data-i18n="colCity"></th>
+                <th data-i18n="crFiatAmt"></th>
+                <th data-i18n="crWallet"></th>
+                <th data-i18n="crEquiv"></th>
+                <th data-i18n="crDelta"></th>
+                <th data-i18n="crMatch"></th>
+              </tr>
+            </thead>
+            <tbody id="cryptoTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: CALIBRATION -->
+    <section class="tab-panel" id="panel-calib">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title" data-i18n="calibWeightsTitle"></div>
+            <button type="button" class="btn btn-xs" id="btnResetWeights" data-i18n="resetWeights"></button>
+          </div>
+          <div style="margin-bottom:12px;padding:10px;background:var(--card-2);border-radius:9px;border:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;font-weight:700;font-size:12.5px;margin-bottom:4px">
+              <span data-i18n="thrLbl"></span>
+              <span class="mono" id="thrValLabel">70</span>
+            </div>
+            <input type="range" id="thrSlider" min="40" max="90" value="70" style="width:100%" />
+            <div style="font-size:11px;color:var(--text-3);margin-top:4px" data-i18n="capNote"></div>
+          </div>
+          <div id="weightsList" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span data-i18n="metricsTitle"></span> <button type="button" class="btn btn-xs" id="btnExplainMatrix" data-i18n="whatIsThis"></button></div>
+          </div>
+          <div id="metricsBox"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: AUDIT & INTEGRITY -->
+    <section class="tab-panel" id="panel-audit">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span data-i18n="vaultTitle"></span> <button type="button" class="help-q" data-help="sha">?</button></div>
+            <div style="display:flex;gap:6px">
+              <button type="button" class="btn btn-xs btn-ok" id="btnVerifyVault" data-i18n="verifyNow"></button>
+              <button type="button" class="btn btn-xs btn-danger" id="btnSimTamper" data-i18n="tamperTest"></button>
+            </div>
+          </div>
+          <div id="vaultBox" style="font-size:12.5px;display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title" data-i18n="auditLogTitle"></div>
+            <span class="pill pill-info" id="auditCountPill">0</span>
+          </div>
+          <div class="table-wrap" style="max-height:360px">
+            <table>
+              <thead><tr><th data-i18n="colTime"></th><th data-i18n="colEvent"></th><th data-i18n="colHash"></th></tr></thead>
+              <tbody id="auditTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 8: EXPORT -->
+    <section class="tab-panel" id="panel-export">
+      <div class="card">
+        <div class="card-head"><div class="card-title" data-i18n="exportTitle"></div></div>
+        <p style="font-size:12.5px;color:var(--text-2);margin-top:0" data-i18n="exportDesc"></p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+          <label><input type="checkbox" id="expOnlyFlagged" /> <span data-i18n="expOnlyFlagged"></span> (<span id="expThrNum">70</span>)</label>
+          <label><input type="checkbox" id="expIncludeStatus" checked /> <span data-i18n="expIncStatus"></span></label>
+          <label><input type="checkbox" id="expIncludeReasons" checked /> <span data-i18n="expIncReasons"></span></label>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-primary" id="btnExportCsv" data-i18n="dlResults"></button>
+          <button type="button" class="btn" id="btnExportAudit" data-i18n="dlAudit"></button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- GENERIC MODAL -->
+  <div class="backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="card-head" style="margin-bottom:12px">
+        <div class="card-title" id="modalTitle"></div>
+        <button type="button" class="btn btn-xs" id="btnCloseModal" data-i18n="closeBtn"></button>
+      </div>
+      <div id="modalBody" style="font-size:13px;line-height:1.5"></div>
+    </div>
+  </div>
+
+  <!-- SCREEN-AWARE AI ASSISTANT DRAWER -->
+  <div class="ai-backdrop" id="aiBackdrop"></div>
+  <aside class="ai-drawer" id="aiDrawer" aria-label="AI Assistant">
+    <div class="ai-head">
+      <div>
+        <div style="font-weight:800;font-size:14px" data-i18n="aiTitle"></div>
+        <div style="font-size:11px;color:var(--text-3)" data-i18n="aiSub"></div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="btn btn-xs" id="btnAiKey" data-i18n="apiKeyBtn"></button>
+        <button type="button" class="btn btn-xs" id="btnCloseAi">✕</button>
+      </div>
+    </div>
+    <div class="ai-ctx-bar">
+      <span id="aiCtxLabel"></span>
+      <span class="pill pill-info" id="aiModePill"></span>
+    </div>
+    <div id="aiKeyPanel" style="display:none;padding:10px 12px;border-bottom:1px solid var(--border);background:var(--card-2)">
+      <div style="font-size:11.5px;color:var(--text-2);margin-bottom:6px" data-i18n="apiKeyHint"></div>
+      <div style="display:flex;gap:6px">
+        <input type="password" id="aiKeyInput" class="input" placeholder="AIza..." style="flex:1;min-height:34px" />
+        <button type="button" class="btn btn-primary btn-xs" id="btnSaveKey" data-i18n="saveBtn"></button>
+      </div>
+    </div>
+    <div class="ai-msgs" id="aiMsgs"></div>
+    <div class="ai-chips" id="aiChips"></div>
+    <div class="ai-foot">
+      <textarea id="aiInput" class="ai-input" rows="1" data-i18n-ph="aiInputPh"></textarea>
+      <button type="button" class="btn btn-primary" id="btnSendAi" style="min-height:42px" data-i18n="sendBtn"></button>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =====================================================================
+       1. SAFE STORAGE, PURE-JS SHA-256 & UTILITIES
+       ===================================================================== */
+    const safeStore = {
+      get(k, d = '') { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+      set(k, v) { try { localStorage.setItem(k, v); } catch {} }
+    };
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const fmtNum = n => Math.round(Number(n) || 0).toLocaleString(state.lang === 'en' ? 'en-US' : 'ru-RU');
+    const toMs = ts => { if (!ts) return 0; const t = Date.parse(String(ts).replace(' ', 'T')); return Number.isFinite(t) ? t : 0; };
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg; el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+    function safePrint() { try { window.print(); } catch { toast(T('printUnavail')); } }
+
+    function sha256(ascii) {
+      function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+      const mp = Math.pow, mw = mp(2, 32);
+      let res = '', w = [], h = sha256.h = sha256.h || [], k = sha256.k = sha256.k || [];
+      let pc = k.length, comp = {};
+      for (let c = 2; pc < 64; c++) {
+        if (!comp[c]) {
+          for (let i = 0; i < 313; i += c) comp[i] = c;
+          h[pc] = (mp(c, 0.5) * mw) | 0; k[pc++] = (mp(c, 1 / 3) * mw) | 0;
+        }
+      }
+      const utf8 = unescape(encodeURIComponent(ascii)), bl = utf8.length * 8;
+      let s = utf8 + '\x80'; while ((s.length % 64) - 56) s += '\x00';
+      for (let i = 0; i < s.length; i++) w[i >> 2] |= s.charCodeAt(i) << ((3 - i) % 4) * 8;
+      w[w.length] = (bl / mw) | 0; w[w.length] = bl;
+      const H = h.slice(0, 8);
+      for (let j = 0; j < w.length;) {
+        const W = w.slice(j, j += 16), oH = H.slice(0);
+        for (let i = 0; i < 64; i++) {
+          const w15 = W[i - 15], w2 = W[i - 2], a = H[0], e = H[4];
+          const t1 = H[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & H[5]) ^ ((~e) & H[6])) + k[i] +
+            (W[i] = i < 16 ? W[i] : (W[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + W[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+          const t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & H[1]) ^ (a & H[2]) ^ (H[1] & H[2]));
+          H.unshift((t1 + t2) | 0); H[4] = (H[4] + t1) | 0; H.pop();
+        }
+        for (let i = 0; i < 8; i++) H[i] = (H[i] + oH[i]) | 0;
+      }
+      for (let i = 0; i < 8; i++) for (let j = 3; j + 1; j--) { const b = (H[i] >> (j * 8)) & 255; res += (b < 16 ? '0' : '') + b.toString(16); }
+      return res;
+    }
+
+    function downloadFile(name, text, mime) {
+      try {
+        const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = name; a.rel = 'noopener';
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
+        toast('✓ ' + name);
+      } catch {
+        openModal(name, `<textarea id="fallbackCopyArea" class="input mono" style="width:100%;height:200px;font-size:11px" readonly>${esc(text)}</textarea>`);
+      }
+    }
+
+    function resolveSvgVars(svgEl) {
+      const cs = getComputedStyle(document.documentElement);
+      let raw = new XMLSerializer().serializeToString(svgEl);
+      raw = raw.replace(/var\((--[a-zA-Z0-9-]+)\)/g, (_, v) => cs.getPropertyValue(v).trim() || '#64748B');
+      if (!/xmlns=/.test(raw)) raw = raw.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+      return raw;
+    }
+
+    /* =====================================================================
+       2. COMPLETE 6-LANGUAGE DICTIONARY (UI + RULES + HELP + TAMPER + AI)
+       ===================================================================== */
+    const FLAGS = {
+      ru: `<svg class="flag-svg" viewBox="0 0 18 12"><rect width="18" height="4" fill="#fff"/><rect y="4" width="18" height="4" fill="#0039A6"/><rect y="8" width="18" height="4" fill="#D52B1E"/></svg>`,
+      kk: `<svg class="flag-svg" viewBox="0 0 18 12"><rect width="18" height="12" fill="#00AFCA"/><circle cx="9" cy="5.5" r="2.2" fill="#FEC50C"/><rect x="1.2" y="1" width="1.2" height="10" fill="#FEC50C"/></svg>`,
+      en: `<svg class="flag-svg" viewBox="0 0 18 12"><rect width="18" height="12" fill="#012169"/><path d="M0,0 L18,12 M18,0 L0,12" stroke="#fff" stroke-width="2.2"/><path d="M9,0 V12 M0,6 H18" stroke="#fff" stroke-width="3.2"/><path d="M9,0 V12 M0,6 H18" stroke="#C8102E" stroke-width="1.8"/></svg>`,
+      ja: `<svg class="flag-svg" viewBox="0 0 18 12"><rect width="18" height="12" fill="#fff"/><circle cx="9" cy="6" r="3.4" fill="#BC002D"/></svg>`,
+      zh: `<svg class="flag-svg" viewBox="0 0 18 12"><rect width="18" height="12" fill="#DE2910"/><circle cx="4" cy="4" r="1.4" fill="#FFDE00"/><circle cx="7" cy="2.3" r="0.5" fill="#FFDE00"/><circle cx="8" cy="4" r="0.5" fill="#FFDE00"/><circle cx="7" cy="5.7" r="0.5" fill="#FFDE00"/></svg>`,
+      es: `<svg class="flag-svg" viewBox="0 0 18 12"><rect width="18" height="3" fill="#AA151B"/><rect y="3" width="18" height="6" fill="#F1BF00"/><rect y="9" width="18" height="3" fill="#AA151B"/></svg>`
+    };
+    const LANG_NAMES = { ru: 'Русский', kk: 'Қазақша', en: 'English', ja: '日本語', zh: '中文', es: 'Español' };
+
+    const DICT = {
+      ru: {
+        subtitle: 'Терминал финансового мониторинга и анализа цепочек',
+        printPdf: 'PDF / Печать', aiBtn: 'ИИ-ассистент',
+        ethicsNote: 'Подсказка для аналитика: оценка риска — это приоритет проверки, а не обвинение. Автоматические блокировки отключены; решение принимает специалист.',
+        tabData: '1. Данные', tabRisks: '2. Риски', tabGraph: '3. Граф', tabLinks: '4. Связи и цепочки',
+        tabCrypto: '5. Крипто-мост', tabCalib: '6. Калибровка правил', tabAudit: '7. Защита и аудит', tabExport: '8. Экспорт',
+        uploadTitle: 'Загрузка выписки CSV', dropText: 'Перетащите CSV-файл сюда или нажмите для выбора',
+        pickCsv: 'Выбрать CSV', loadDemo: 'Демо-набор (1 000 опер.)', askScreenAi: 'Спросить ИИ по экрану',
+        scannerTitle: 'Экспресс-сканер файла', tableTitle: 'Реестр операций',
+        searchPh: 'Поиск ID / счёт...', cityPh: 'Город (умный поиск)...', allChannels: 'Все каналы',
+        colTime: 'Дата / время', colSender: 'Отправитель', colReceiver: 'Получатель', colAmount: 'Сумма (₸)',
+        colChannel: 'Канал', colCity: 'Город', colAge: 'Возраст счёта', colRisk: 'Риск', colStatus: 'Статус',
+        colEvent: 'Событие', colHash: 'Хэш записи', prevPage: '← Назад', nextPage: 'Вперёд →',
+        chartDistTitle: 'Распределение скоринга', chartRulesTitle: 'Срабатывания правил', chartHoursTitle: 'Активность по часам (00–23)',
+        riskListTitle: 'Приоритетные операции на проверку', optHigh: 'Риск ≥ 70 (высокий)', optMed: 'Риск ≥ 45 (средний+)', optAll: 'Все операции',
+        anyStatus: 'Любой статус', showMore: 'Показать ещё',
+        graphTitle: 'Граф движения средств', gModeChain: 'Цепочка дропов', gModeNet: 'Сеть 1–2 шага', gModeComm: 'Сообщества',
+        cinemaBtn: '▶ Кинорежим', graphSelectLbl: 'Выбор цепочки / узла:',
+        graphLegend: 'Нажмите на любой узел счёта, чтобы открыть досье. Красная метка «ATM · Снятие» указывает на смену канала на обнал.',
+        chainsTitle: 'Обнаруженные цепочки и циклы', hubsTitle: 'Хабы (сбор и распыление)', hubMinLbl: 'Порог контрагентов ≥',
+        cryptoTitle: 'Крипто-мост (фиат ↔ криптокошельки)', pickCrypto: 'Загрузить крипто CSV', loadDemoCrypto: 'Демо крипто (25 записей)',
+        crFiatId: 'Фиат ID', crAcc: 'Счёт', crFiatAmt: 'Фиат сумма', crWallet: 'Криптокошелёк', crEquiv: 'Эквивалент (₸)', crDelta: 'Δ времени', crMatch: 'Совпадение',
+        calibWeightsTitle: 'Веса правил и порог риска', resetWeights: 'Сбросить по умолчанию', thrLbl: 'Порог высокого риска',
+        capNote: 'Этический кап: если сработали только статические признаки (новый счёт или ATM без поведенческих аномалий), балл жёстко ограничен ≤ 69.',
+        metricsTitle: 'Метрики качества и матрица ошибок', whatIsThis: '? Что это?',
+        vaultTitle: 'Хранилище целостности (SHA-256)', verifyNow: 'Проверить сейчас', tamperTest: 'Тест подмены',
+        auditLogTitle: 'Журнал действий аналитика (цепочка хэшей)',
+        exportTitle: 'Экспорт results.csv и отчётов', exportDesc: 'Выберите колонки и фильтр для выгрузки итогового файла (UTF-8, защита от CSV-инъекций).',
+        expOnlyFlagged: 'Только операции ≥ порога риска', expIncStatus: 'Включить статус аналитика', expIncReasons: 'Включить причины',
+        dlResults: 'Скачать results.csv', dlAudit: 'Скачать audit_log.json', closeBtn: 'Закрыть ✕',
+        aiTitle: 'ИИ-ассистент TRACE', aiSub: 'Режим только чтение · Черновик для аналитика', apiKeyBtn: 'API ключ',
+        apiKeyHint: 'Необязательно: вставьте ключ Gemini API для свободного диалога по данным экрана. Без ключа работает умный локальный режим на выбранном языке.',
+        saveBtn: 'Сохранить', aiInputPh: 'Задайте любой вопрос по данным или экрану...', sendBtn: 'Отправить',
+        aiLocalMode: 'Локальный режим', aiGeminiMode: 'Gemini API активен', aiDraftLocal: 'Черновик для аналитика · Локальный режим',
+        aiThinking: 'Анализирую текущий экран…',
+        chipSee: 'Что ты видишь?', chipStart: 'С чего начать?', chipAtm: 'Перевёл → снял ATM?', chipChains: 'Цепочки и хабы',
+        qSee: 'Что ты сейчас видишь на этом экране?', qStart: 'С каких 3 операций лучше начать проверку?',
+        qAtm: 'А что если он перевёл другому человеку и тот снял наличные?', qChains: 'Какие цепочки и хабы найдены?',
+        stNew: 'Новый', stRev: 'В работе', stFlag: 'Отметить для проверки', stClr: 'Без замечаний',
+        lvlHigh: 'Высокое внимание', lvlMed: 'Среднее внимание', lvlLow: 'Спокойный фон', outOf100: 'из 100',
+        kpiOps: 'Операций', kpiVol: 'Общий оборот', kpiVolH: 'Сумма всех строк', kpiAccs: 'Уникальных счетов', kpiAccsH: 'Отправители + получатели',
+        kpiHigh: 'Риск ≥', kpiHighH: 'от файла', kpiChHub: 'Цепочки / Хабы', kpiHubThr: 'Порог хаба ≥',
+        csvOk: 'Проверка CSV: OK — пропусков, дубликатов и формульных инъекций нет.', csvWarn: 'Проверка CSV:',
+        noRows: 'Нет операций по заданному фильтру', pageWord: 'Страница', shownWord: 'Показано', ofWord: 'из',
+        dossierBtn: 'Досье', onGraphBtn: 'На графе', netBtn: 'Сеть', staticTag: 'статика', capTag: 'Этический кап ≤ 69',
+        noRules: 'Без сработавших правил', atmCashout: 'ATM · Снятие наличных', noAtmEnd: 'Конец в файле (без ATM)',
+        cycleLbl: 'Цикл (по кругу)', chainLbl: 'Транзитная цепочка', hubIn: 'Входящий хаб (сбор)', hubOut: 'Исходящий хаб (распыление)',
+        stepsWord: 'Шагов', minWord: 'мин', uniqWord: 'Уникальных контрагентов', volWord: 'Оборот', maxRiskWord: 'Макс. риск',
+        matchHigh: 'Высокое', noMatches: 'Нет сопоставлений', noChains: 'Цепочки не обнаружены.', noHubs: 'Хабов при текущем пороге нет.',
+        vaultOk: 'ЦЕЛОСТНОСТЬ ПОДТВЕРЖДЕНА', vaultBad: 'ОБНАРУЖЕНА ПОДМЕНА ДАННЫХ', shaRef: 'Эталон SHA-256:', shaCur: 'Текущий SHA-256:',
+        tamperCloseTop: '✕ Закрыть предупреждение', tamperTitle: 'ВНИМАНИЕ! ОБНАРУЖЕНА ПОДМЕНА ДАННЫХ',
+        tamperDesc: 'Контрольная сумма SHA-256 не совпадает с исходным снимком файла. Возможна модификация или удаление записей.',
+        tamperRestore: 'Восстановить целостность (снять тест)',
+        helpTitle: 'Справка', matrixTitle: 'Что такое матрица ошибок?', printUnavail: 'Печать недоступна в этом окне.',
+        rules: {
+          transit: 'Транзит (пришло → быстро ушло)', cycle: 'Циклический перевод (A→B→C→A)',
+          travel: 'Невозможный перелёт (города < 40 мин)', burst: 'Быстрая серия переводов (≥4 за 10 мин)',
+          spike: 'Резкий скачок суммы (≥4× от нормы)', struct: 'Структурирование под круглый порог',
+          night: 'Ночная крупная операция (00:00–05:59)', cashout: 'Смена канала на обнал (online → atm)',
+          new_acc: 'Молодой счёт отправителя (≤ 14 дней)', atm_ch: 'Операция через канал ATM (статика)'
+        },
+        help: {
+          csv: 'Поддерживается стандартный CSV в UTF-8 (, или ;). Все потенциально опасные формулы Excel (=, +, -, @) обезвреживаются автоматически.',
+          scanner: 'Индекс внимания (0–100) показывает долю высокорисковых операций, цепочек и хабов в файле.',
+          age: 'Возраст счёта отправителя в днях на момент операции (поле sender_account_age_days).',
+          score: 'Итоговый балл (0–100) — сумма весов сработавших правил. Если сработали только статические признаки, балл ограничен ≤ 69.',
+          graph: 'Три режима: «Цепочка дропов» (с кинорежимом), «Сеть 1–2 шага» и «Сообщества». Нажмите на узел для досье.',
+          chains: 'Поиск быстрого транзита (до 60 мин, сохранение 70–105% суммы) длиной ≥3 шагов и замкнутых циклов.',
+          hubs: 'Счёт с большим числом уникальных отправителей или получателей (по умолчанию ≥ 5 контрагентов).',
+          crypto: 'Сопоставление фиата с криптокошельками по городу, окну времени ≤ 2 часов и сумме ±8%.',
+          sha: 'Криптографический отпечаток SHA-256 исходного файла. Любая подмена мгновенно вызывает тревогу.'
+        }
+      },
+      kk: {
+        subtitle: 'Қаржылық мониторинг және тізбектерді талдау терминалы',
+        printPdf: 'PDF / Басып шығару', aiBtn: 'ЖИ-көмекші',
+        ethicsNote: 'Талдаушыға кеңес: тәуекел балы — тексеру басымдығы, айыптау емес. Автобұғаттау өшірулі; шешімді маман қабылдайды.',
+        tabData: '1. Деректер', tabRisks: '2. Тәуекелдер', tabGraph: '3. Граф', tabLinks: '4. Байланыстар',
+        tabCrypto: '5. Крипто-көпір', tabCalib: '6. Ережелер', tabAudit: '7. Қорғау және аудит', tabExport: '8. Экспорт',
+        uploadTitle: 'CSV үзіндісін жүктеу', dropText: 'CSV файлын осында апарыңыз немесе таңдаңыз',
+        pickCsv: 'CSV таңдау', loadDemo: 'Демо-жиын (1 000 опер.)', askScreenAi: 'Экран бойынша ЖИ-ден сұрау',
+        scannerTitle: 'Файл экспресс-сканері', tableTitle: 'Операциялар тізілімі',
+        searchPh: 'ID / шот іздеу...', cityPh: 'Қала (ақылды іздеу)...', allChannels: 'Барлық арналар',
+        colTime: 'Күні / уақыты', colSender: 'Жіберуші', colReceiver: 'Алушы', colAmount: 'Сома (₸)',
+        colChannel: 'Арна', colCity: 'Қала', colAge: 'Шот жасы', colRisk: 'Тәуекел', colStatus: 'Мәртебе',
+        colEvent: 'Оқиға', colHash: 'Жазба хэші', prevPage: '← Артқа', nextPage: 'Алға →',
+        chartDistTitle: 'Скоринг бөлінісі', chartRulesTitle: 'Ережелердің іске қосылуы', chartHoursTitle: 'Сағат бойынша белсенділік (00–23)',
+        riskListTitle: 'Тексеруге басым операциялар', optHigh: 'Тәуекел ≥ 70 (жоғары)', optMed: 'Тәуекел ≥ 45 (орта+)', optAll: 'Барлық операциялар',
+        anyStatus: 'Кез келген мәртебе', showMore: 'Тағы көрсету',
+        graphTitle: 'Қаражат қозғалысының графы', gModeChain: 'Дроп тізбегі', gModeNet: 'Желі 1–2 қадам', gModeComm: 'Қауымдастықтар',
+        cinemaBtn: '▶ Кинорежим', graphSelectLbl: 'Тізбек / түйін таңдау:',
+        graphLegend: 'Досьені ашу үшін кез келген шотты басыңыз. Қызыл «ATM · Қолма-қол» белгісі қолма-қол шешуді білдіреді.',
+        chainsTitle: 'Табылған тізбектер мен циклдар', hubsTitle: 'Хабтар (жинақтау және тарату)', hubMinLbl: 'Контрагент шегі ≥',
+        cryptoTitle: 'Крипто-көпір (фиат ↔ криптоәмияндар)', pickCrypto: 'Крипто CSV жүктеу', loadDemoCrypto: 'Демо крипто (25 жазба)',
+        crFiatId: 'Фиат ID', crAcc: 'Шот', crFiatAmt: 'Фиат сомасы', crWallet: 'Криптоәмиян', crEquiv: 'Баламасы (₸)', crDelta: 'Уақыт Δ', crMatch: 'Сәйкестік',
+        calibWeightsTitle: 'Ереже салмағы және тәуекел шегі', resetWeights: 'Әдепкіге қайтару', thrLbl: 'Жоғары тәуекел шегі',
+        capNote: 'Этикалық шектеу: тек статикалық белгілер іске қосылса (жаңа шот немесе ATM), балл ≤ 69-дан аспайды.',
+        metricsTitle: 'Сапа метрикалары және қате матрицасы', whatIsThis: '? Бұл не?',
+        vaultTitle: 'Тұтастық қоймасы (SHA-256)', verifyNow: 'Қазір тексеру', tamperTest: 'Алмастыру тесті',
+        auditLogTitle: 'Талдаушы әрекеттері журналы (хэш тізбегі)',
+        exportTitle: 'results.csv және есептерді экспорттау', exportDesc: 'Қорытынды файлды жүктеу үшін бағандар мен сүзгіні таңдаңыз (UTF-8).',
+        expOnlyFlagged: 'Тек тәуекел шегінен ≥ операциялар', expIncStatus: 'Талдаушы мәртебесін қосу', expIncReasons: 'Себептерді қосу',
+        dlResults: 'results.csv жүктеу', dlAudit: 'audit_log.json жүктеу', closeBtn: 'Жабу ✕',
+        aiTitle: 'TRACE ЖИ-көмекшісі', aiSub: 'Тек оқу режимі · Талдаушыға жоба', apiKeyBtn: 'API кілті',
+        apiKeyHint: 'Міндетті емес: еркін диалог үшін Gemini API кілтін енгізіңіз. Кілтсіз таңдалған тілде ақылды жергілікті режим жұмыс істейді.',
+        saveBtn: 'Сақтау', aiInputPh: 'Деректер немесе экран туралы сұрақ қойыңыз...', sendBtn: 'Жіберу',
+        aiLocalMode: 'Жергілікті режим', aiGeminiMode: 'Gemini API белсенді', aiDraftLocal: 'Талдаушыға жоба · Жергілікті режим',
+        aiThinking: 'Ағымдағы экранды талдап жатырмын…',
+        chipSee: 'Не көріп тұрсың?', chipStart: 'Неден бастау керек?', chipAtm: 'Аударды → ATM шешті?', chipChains: 'Тізбектер мен хабтар',
+        qSee: 'Осы экранда қазір не көріп тұрсың?', qStart: 'Тексеруді қай 3 операциядан бастаған жөн?',
+        qAtm: 'Егер ол басқа адамға аударып, ол қолма-қол ақша шешіп алса ше?', qChains: 'Қандай тізбектер мен хабтар табылды?',
+        stNew: 'Жаңа', stRev: 'Жұмыста', stFlag: 'Тексеруге белгілеу', stClr: 'Ескертусіз',
+        lvlHigh: 'Жоғары назар', lvlMed: 'Орташа назар', lvlLow: 'Қалыпты фон', outOf100: '100-ден',
+        kpiOps: 'Операциялар', kpiVol: 'Жалпы айналым', kpiVolH: 'Барлық жолдар сомасы', kpiAccs: 'Бірегей шоттар', kpiAccsH: 'Жіберушілер + алушылар',
+        kpiHigh: 'Тәуекел ≥', kpiHighH: 'файлдан', kpiChHub: 'Тізбектер / Хабтар', kpiHubThr: 'Хаб шегі ≥',
+        csvOk: 'CSV тексерісі: OK — бос ұяшықтар, қайталанулар және формулалар жоқ.', csvWarn: 'CSV тексерісі:',
+        noRows: 'Сүзгі бойынша операция жоқ', pageWord: 'Бет', shownWord: 'Көрсетілді', ofWord: '/',
+        dossierBtn: 'Досье', onGraphBtn: 'Графта', netBtn: 'Желі', staticTag: 'статика', capTag: 'Этикалық шек ≤ 69',
+        noRules: 'Іске қосылған ереже жоқ', atmCashout: 'ATM · Қолма-қол шешу', noAtmEnd: 'Файл соңы (ATM-сіз)',
+        cycleLbl: 'Цикл (айналмалы)', chainLbl: 'Транзит тізбегі', hubIn: 'Кіріс хабы (жинақтау)', hubOut: 'Шығыс хабы (тарату)',
+        stepsWord: 'Қадам', minWord: 'мин', uniqWord: 'Бірегей контрагенттер', volWord: 'Айналым', maxRiskWord: 'Макс. тәуекел',
+        matchHigh: 'Жоғары', noMatches: 'Сәйкестік жоқ', noChains: 'Тізбектер табылмады.', noHubs: 'Ағымдағы шекте хаб жоқ.',
+        vaultOk: 'ТҰТАСТЫҚ РАСТАЛДЫ', vaultBad: 'ДЕРЕКТЕРДІ АЛМАСТЫРУ АНЫҚТАЛДЫ', shaRef: 'Эталон SHA-256:', shaCur: 'Ағымдағы SHA-256:',
+        tamperCloseTop: '✕ Ескертуді жабу', tamperTitle: 'НАЗАР АУДАРЫҢЫЗ! ДЕРЕКТЕР АЛМАСТЫРЫЛДЫ',
+        tamperDesc: 'SHA-256 бақылау сомасы бастапқы файлмен сәйкес келмейді. Жазбалар өзгертілген немесе жойылған болуы мүмкін.',
+        tamperRestore: 'Тұтастықты қалпына келтіру (тестті өшіру)',
+        helpTitle: 'Анықтама', matrixTitle: 'Қате матрицасы деген не?', printUnavail: 'Бұл терезеде басып шығару қолжетімсіз.',
+        rules: {
+          transit: 'Транзит (түсті → тез кетті)', cycle: 'Циклдік аударым (A→B→C→A)',
+          travel: 'Мүмкін емес ұшу (қалалар < 40 мин)', burst: 'Жылдам аударымдар сериясы (≥4 / 10 мин)',
+          spike: 'Соманың күрт өсуі (қалыптыдан ≥4×)', struct: 'Дөңгелек шектен төмен бөлу',
+          night: 'Түнгі ірі операция (00:00–05:59)', cashout: 'Қолма-қол арнаға ауысу (online → atm)',
+          new_acc: 'Жас шот (≤ 14 күн)', atm_ch: 'ATM арнасы (статика)'
+        },
+        help: {
+          csv: 'UTF-8 стандартты CSV (, немесе ;) қолданылады. Қауіпті Excel формулалары (=,+,-,@) автоматты түрде залалсыздандырылады.',
+          scanner: 'Назар индексі (0–100) файлдағы жоғары тәуекелді операциялар, тізбектер және хабтар үлесін көрсетеді.',
+          age: 'Операция сәтіндегі жіберуші шотының жасы (күнмен).',
+          score: 'Қорытынды балл (0–100) іске қосылған ережелер қосындысы. Тек статика болса ≤ 69.',
+          graph: 'Үш режим: «Дроп тізбегі» (кинорежиммен), «Желі 1–2 қадам» және «Қауымдастықтар».',
+          chains: '60 минут ішінде соманың 70–105% сақтап өтетін ≥3 қадамды транзит пен циклдарды іздеу.',
+          hubs: 'Көптеген бірегей контрагенттері бар шоттар (әдепкі ≥ 5).',
+          crypto: 'Қала, ≤ 2 сағат терезе және ±8% сома бойынша фиат пен криптоны сәйкестендіру.',
+          sha: 'Бастапқы файлдың SHA-256 таңбасы. Кез келген өзгеріс бірден дабыл қағады.'
+        }
+      },
+      en: {
+        subtitle: 'Financial Monitoring & Transaction Chain Workstation',
+        printPdf: 'PDF / Print', aiBtn: 'AI Assistant',
+        ethicsNote: 'Analyst Hint: risk score indicates review priority, not guilt. Automated blocking is disabled; final decisions belong to a human analyst.',
+        tabData: '1. Data', tabRisks: '2. Risks', tabGraph: '3. Graph', tabLinks: '4. Links & Chains',
+        tabCrypto: '5. Crypto-Bridge', tabCalib: '6. Rule Calibration', tabAudit: '7. Integrity & Audit', tabExport: '8. Export',
+        uploadTitle: 'Upload CSV Statement', dropText: 'Drop a CSV file here or tap to select',
+        pickCsv: 'Choose CSV', loadDemo: 'Demo Dataset (1,000 ops)', askScreenAi: 'Ask AI about this screen',
+        scannerTitle: 'Express File Scanner', tableTitle: 'Transactions Registry',
+        searchPh: 'Search ID / account...', cityPh: 'City (smart search)...', allChannels: 'All channels',
+        colTime: 'Date / Time', colSender: 'Sender', colReceiver: 'Receiver', colAmount: 'Amount (₸)',
+        colChannel: 'Channel', colCity: 'City', colAge: 'Account Age', colRisk: 'Risk', colStatus: 'Status',
+        colEvent: 'Event', colHash: 'Entry Hash', prevPage: '← Prev', nextPage: 'Next →',
+        chartDistTitle: 'Risk Score Distribution', chartRulesTitle: 'Top Triggered Rules', chartHoursTitle: 'Hourly Activity (00–23)',
+        riskListTitle: 'Priority Transactions for Review', optHigh: 'Risk ≥ 70 (High)', optMed: 'Risk ≥ 45 (Medium+)', optAll: 'All transactions',
+        anyStatus: 'Any status', showMore: 'Show more',
+        graphTitle: 'Fund Flow Graph', gModeChain: 'Mule Chain', gModeNet: '1–2 Hop Network', gModeComm: 'Communities',
+        cinemaBtn: '▶ Cinema Mode', graphSelectLbl: 'Select chain / node:',
+        graphLegend: 'Tap any account node to open its dossier. Red "ATM · Cash-Out" marks channel switching to cash withdrawal.',
+        chainsTitle: 'Detected Chains & Cycles', hubsTitle: 'Hubs (Collection & Dispersal)', hubMinLbl: 'Counterparties ≥',
+        cryptoTitle: 'Crypto-Bridge (Fiat ↔ Wallets)', pickCrypto: 'Upload Crypto CSV', loadDemoCrypto: 'Demo Crypto (25 rows)',
+        crFiatId: 'Fiat ID', crAcc: 'Account', crFiatAmt: 'Fiat Amount', crWallet: 'Wallet', crEquiv: 'Equiv (₸)', crDelta: 'Time Δ', crMatch: 'Match',
+        calibWeightsTitle: 'Rule Weights & Risk Threshold', resetWeights: 'Reset defaults', thrLbl: 'High-Risk Threshold',
+        capNote: 'Ethical Cap: if only static attributes trigger (new account or ATM without behavioral anomalies), score is strictly capped at ≤ 69.',
+        metricsTitle: 'Quality Metrics & Confusion Matrix', whatIsThis: '? What is this?',
+        vaultTitle: 'Integrity Vault (SHA-256)', verifyNow: 'Verify now', tamperTest: 'Tamper Test',
+        auditLogTitle: 'Analyst Audit Log (Hash Chain)',
+        exportTitle: 'Export results.csv & Reports', exportDesc: 'Select columns and filter to export the final file (UTF-8, CSV-injection safe).',
+        expOnlyFlagged: 'Only ops ≥ risk threshold', expIncStatus: 'Include analyst status', expIncReasons: 'Include rule reasons',
+        dlResults: 'Download results.csv', dlAudit: 'Download audit_log.json', closeBtn: 'Close ✕',
+        aiTitle: 'TRACE AI Assistant', aiSub: 'Read-only · Analyst Draft', apiKeyBtn: 'API Key',
+        apiKeyHint: 'Optional: paste a Gemini API key for open-ended dialogue on the current screen. Without a key, the smart local engine replies in your chosen language.',
+        saveBtn: 'Save', aiInputPh: 'Ask any question about the data or screen...', sendBtn: 'Send',
+        aiLocalMode: 'Local Mode', aiGeminiMode: 'Gemini API Active', aiDraftLocal: 'Analyst Draft · Local Mode',
+        aiThinking: 'Analyzing current screen…',
+        chipSee: 'What do you see?', chipStart: 'Where to start?', chipAtm: 'Transfer → ATM cash-out?', chipChains: 'Chains & Hubs',
+        qSee: 'What do you see on this screen right now?', qStart: 'Which 3 transactions should I inspect first?',
+        qAtm: 'What if they transferred to another person who withdrew cash?', qChains: 'Which chains and hubs were detected?',
+        stNew: 'New', stRev: 'In Review', stFlag: 'Flag for Review', stClr: 'Cleared',
+        lvlHigh: 'High Attention', lvlMed: 'Medium Attention', lvlLow: 'Calm Baseline', outOf100: 'of 100',
+        kpiOps: 'Operations', kpiVol: 'Total Volume', kpiVolH: 'Sum of all rows', kpiAccs: 'Unique Accounts', kpiAccsH: 'Senders + receivers',
+        kpiHigh: 'Risk ≥', kpiHighH: 'of file', kpiChHub: 'Chains / Hubs', kpiHubThr: 'Hub threshold ≥',
+        csvOk: 'CSV Audit: OK — no missing fields, duplicates, or formula injections.', csvWarn: 'CSV Audit:',
+        noRows: 'No transactions match the current filter', pageWord: 'Page', shownWord: 'Showing', ofWord: 'of',
+        dossierBtn: 'Dossier', onGraphBtn: 'View Graph', netBtn: 'Network', staticTag: 'static', capTag: 'Ethical Cap ≤ 69',
+        noRules: 'No rules triggered', atmCashout: 'ATM · Cash-Out', noAtmEnd: 'Ends in file (no ATM)',
+        cycleLbl: 'Circular Cycle', chainLbl: 'Transit Chain', hubIn: 'Inbound Hub (Collector)', hubOut: 'Outbound Hub (Dispersal)',
+        stepsWord: 'Steps', minWord: 'min', uniqWord: 'Unique counterparties', volWord: 'Volume', maxRiskWord: 'Max risk',
+        matchHigh: 'High', noMatches: 'No matches', noChains: 'No chains detected.', noHubs: 'No hubs at current threshold.',
+        vaultOk: 'INTEGRITY VERIFIED', vaultBad: 'TAMPERING DETECTED', shaRef: 'Reference SHA-256:', shaCur: 'Current SHA-256:',
+        tamperCloseTop: '✕ Close Warning', tamperTitle: 'WARNING! DATA TAMPERING DETECTED',
+        tamperDesc: 'The SHA-256 checksum does not match the original file snapshot. Records may have been altered or deleted.',
+        tamperRestore: 'Restore Integrity (End Test)',
+        helpTitle: 'Help', matrixTitle: 'What is a Confusion Matrix?', printUnavail: 'Printing is unavailable in this window.',
+        rules: {
+          transit: 'Transit (in → rapidly out)', cycle: 'Circular transfer (A→B→C→A)',
+          travel: 'Impossible travel (far cities < 40m)', burst: 'Rapid burst (≥4 txs in 10 min)',
+          spike: 'Amount spike (≥4× usual)', struct: 'Structuring below round threshold',
+          night: 'Large night transfer (00:00–05:59)', cashout: 'Channel switch to cash-out (→ ATM)',
+          new_acc: 'New sender account (≤ 14 days)', atm_ch: 'ATM channel (static)'
+        },
+        help: {
+          csv: 'Supports UTF-8 CSV (comma or semicolon). Dangerous Excel formulas (=,+,-,@) are automatically sanitized.',
+          scanner: 'Attention Index (0–100) summarizes high-risk operations, chains, and hubs in the uploaded file.',
+          age: 'Sender account age in days at transaction time (sender_account_age_days).',
+          score: 'Total score (0–100) sums triggered rule weights. Static-only triggers are strictly capped at ≤ 69.',
+          graph: 'Three modes: Mule Chain (with Cinema Mode), 1–2 Hop Network, and Communities.',
+          chains: 'Detects rapid transit (≤ 60 min, 70–105% amount retention) of ≥ 3 hops and circular cycles.',
+          hubs: 'Accounts with high unique counterparty fan-in or fan-out (default ≥ 5 counterparties).',
+          crypto: 'Matches fiat transfers to crypto wallets by city, ≤ 2h window, and ±8% amount.',
+          sha: 'SHA-256 fingerprint of the initial file. Any modification immediately triggers an integrity alert.'
+        }
+      },
+      ja: {
+        subtitle: '金融モニタリング・資金経路分析ターミナル',
+        printPdf: 'PDF / 印刷', aiBtn: 'AIアシスタント',
+        ethicsNote: 'アナリスト向けヒント：リスクスコアは確認優先度であり断定ではありません。自動ブロックは無効で、最終判断は担当者が行います。',
+        tabData: '1. データ', tabRisks: '2. リスク', tabGraph: '3. グラフ', tabLinks: '4. 連鎖・ハブ',
+        tabCrypto: '5. 暗号資産', tabCalib: '6. ルール調整', tabAudit: '7. 改ざん検知', tabExport: '8. 出力',
+        uploadTitle: 'CSVアップロード', dropText: 'CSVファイルをドロップまたは選択',
+        pickCsv: 'CSV選択', loadDemo: 'デモ (1,000件)', askScreenAi: 'この画面をAIに質問',
+        scannerTitle: 'ファイル簡易スキャン', tableTitle: '取引一覧',
+        searchPh: 'ID・口座を検索...', cityPh: '都市（スマート検索）...', allChannels: '全チャネル',
+        colTime: '日時', colSender: '送金元', colReceiver: '送金先', colAmount: '金額 (₸)',
+        colChannel: 'チャネル', colCity: '都市', colAge: '口座日数', colRisk: 'リスク', colStatus: '状態',
+        colEvent: 'イベント', colHash: 'ハッシュ', prevPage: '← 前へ', nextPage: '次へ →',
+        chartDistTitle: 'リスク分布', chartRulesTitle: '検知ルール上位', chartHoursTitle: '時間帯別 (00–23)',
+        riskListTitle: '優先確認リスト', optHigh: 'リスク ≥ 70 (高)', optMed: 'リスク ≥ 45 (中+)', optAll: 'すべて',
+        anyStatus: '全ステータス', showMore: 'さらに表示',
+        graphTitle: '資金移動グラフ', gModeChain: '送金連鎖', gModeNet: '1–2ホップ網', gModeComm: 'コミュニティ',
+        cinemaBtn: '▶ 再生モード', graphSelectLbl: '連鎖・ノード選択:',
+        graphLegend: '口座ノードをクリックすると詳細を表示します。赤の「ATM・出金」は現金化を示します。',
+        chainsTitle: '検出された連鎖・循環', hubsTitle: 'ハブ口座（集約・分散）', hubMinLbl: '取引先数 ≥',
+        cryptoTitle: '暗号資産ブリッジ', pickCrypto: '暗号CSV読込', loadDemoCrypto: 'デモ暗号 (25件)',
+        crFiatId: '法定ID', crAcc: '口座', crFiatAmt: '法定金額', crWallet: 'ウォレット', crEquiv: '換算 (₸)', crDelta: '時間差', crMatch: '一致度',
+        calibWeightsTitle: 'ルール重み・閾値', resetWeights: '初期値に戻す', thrLbl: '高リスク閾値',
+        capNote: '倫理上限：静的ルールのみ（新規口座・ATM）の場合はスコア≤69に制限されます。',
+        metricsTitle: '精度指標・混同行列', whatIsThis: '? これは何？',
+        vaultTitle: '改ざん検知保管庫 (SHA-256)', verifyNow: '今すぐ検証', tamperTest: '改ざんテスト',
+        auditLogTitle: '監査ログ（ハッシュ連鎖）',
+        exportTitle: 'results.csv 出力', exportDesc: '出力項目を選択してください（UTF-8・CSVインジェクション対策済）。',
+        expOnlyFlagged: '高リスクのみ', expIncStatus: '状態を含める', expIncReasons: '検知理由を含める',
+        dlResults: 'results.csv 保存', dlAudit: 'audit_log.json 保存', closeBtn: '閉じる ✕',
+        aiTitle: 'TRACE AIアシスタント', aiSub: '閲覧専用 · アナリスト下書き', apiKeyBtn: 'APIキー',
+        apiKeyHint: '任意：Gemini APIキーを入力すると自由対話が可能です。未設定時は選択言語のローカル分析が動作します。',
+        saveBtn: '保存', aiInputPh: '画面やデータについて質問...', sendBtn: '送信',
+        aiLocalMode: 'ローカルモード', aiGeminiMode: 'Gemini API 有効', aiDraftLocal: 'アナリスト下書き · ローカル',
+        aiThinking: '現在の画面を分析中…',
+        chipSee: '何が見える？', chipStart: 'どこから確認？', chipAtm: '送金→ATM出金？', chipChains: '連鎖とハブ',
+        qSee: '今この画面に何が見えていますか？', qStart: '最初に確認すべき3件はどれですか？',
+        qAtm: '別の人に送金してその人が現金を引き出したらどう検知しますか？', qChains: '検出された連鎖とハブを教えてください',
+        stNew: '新規', stRev: '確認中', stFlag: '要確認', stClr: '問題なし',
+        lvlHigh: '高注意', lvlMed: '中注意', lvlLow: '安定', outOf100: '/ 100',
+        kpiOps: '取引数', kpiVol: '総取引額', kpiVolH: '全行合計', kpiAccs: 'ユニーク口座', kpiAccsH: '送金元＋先',
+        kpiHigh: 'リスク ≥', kpiHighH: '全体比', kpiChHub: '連鎖 / ハブ', kpiHubThr: 'ハブ閾値 ≥',
+        csvOk: 'CSV監査: OK — 欠損・重複・数式インジェクションなし。', csvWarn: 'CSV監査:',
+        noRows: '条件に一致する取引がありません', pageWord: 'ページ', shownWord: '表示', ofWord: '/',
+        dossierBtn: '詳細', onGraphBtn: 'グラフ', netBtn: '網', staticTag: '静的', capTag: '倫理上限 ≤ 69',
+        noRules: '検知ルールなし', atmCashout: 'ATM · 現金化', noAtmEnd: 'ファイル終端',
+        cycleLbl: '循環取引', chainLbl: '通過連鎖', hubIn: '集約ハブ', hubOut: '分散ハブ',
+        stepsWord: 'ステップ', minWord: '分', uniqWord: 'ユニーク取引先', volWord: '金額', maxRiskWord: '最大リスク',
+        matchHigh: '高', noMatches: '一致なし', noChains: '連鎖は検出されませんでした。', noHubs: '該当ハブなし。',
+        vaultOk: '完全性確認済', vaultBad: 'データ改ざん検知', shaRef: '基準 SHA-256:', shaCur: '現在 SHA-256:',
+        tamperCloseTop: '✕ 警告を閉じる', tamperTitle: '警告！データ改ざんを検知しました',
+        tamperDesc: 'SHA-256ハッシュが初期スナップショットと一致しません。記録が変更または削除された可能性があります。',
+        tamperRestore: '完全性を復元（テスト解除）',
+        helpTitle: 'ヘルプ', matrixTitle: '混同行列とは？', printUnavail: 'この画面では印刷できません。',
+        rules: {
+          transit: '通過口座（着金→即送金）', cycle: '循環送金 (A→B→C→A)',
+          travel: '不可能な都市移動 (< 40分)', burst: '短時間連続送金 (10分≥4回)',
+          spike: '金額急増 (平均の≥4倍)', struct: '閾値直前の分割送金',
+          night: '深夜の高額取引 (00–05時)', cashout: 'ATM現金化への切替',
+          new_acc: '新規口座 (≤ 14日)', atm_ch: 'ATMチャネル (静的)'
+        },
+        help: {
+          csv: 'UTF-8 CSV対応。Excel数式インジェクション(=,+,-,@)を自動無害化します。',
+          scanner: '注目度指数(0–100)は高リスク取引・連鎖・ハブの割合を示します。',
+          age: '取引時点での送金元口座の開設日数です。',
+          score: '検知ルールの重み合計(0–100)。静的ルールのみの場合は69以下に制限されます。',
+          graph: '3モード（送金連鎖・1–2ホップ網・コミュニティ）で資金移動を可視化します。',
+          chains: '60分以内の連続通過(金額維持率70–105%)と循環を自動検出します。',
+          hubs: '多数の相手と取引する集約・分散口座を抽出します（既定≥5先）。',
+          crypto: '都市・2時間以内・金額±8%で法定通貨と暗号資産を照合します。',
+          sha: '初期データのSHA-256指紋を保持し、改ざんを即座に検知します。'
+        }
+      },
+      zh: {
+        subtitle: '金融监测与资金链路分析终端',
+        printPdf: 'PDF / 打印', aiBtn: 'AI 助手',
+        ethicsNote: '分析师提示：风险评分仅代表复核优先级，不构成定性。自动拦截已禁用，最终决定由人工分析师作出。',
+        tabData: '1. 数据', tabRisks: '2. 风险', tabGraph: '3. 图谱', tabLinks: '4. 链路与枢纽',
+        tabCrypto: '5. 加密桥接', tabCalib: '6. 规则校准', tabAudit: '7. 防篡改审计', tabExport: '8. 导出',
+        uploadTitle: '上传 CSV 账单', dropText: '拖放 CSV 文件到此处或点击选择',
+        pickCsv: '选择 CSV', loadDemo: '演示数据 (1,000 笔)', askScreenAi: '就当前屏幕询问 AI',
+        scannerTitle: '文件快速扫描', tableTitle: '交易明细表',
+        searchPh: '搜索 ID / 账户...', cityPh: '城市（智能搜索）...', allChannels: '全部渠道',
+        colTime: '日期 / 时间', colSender: '付款账户', colReceiver: '收款账户', colAmount: '金额 (₸)',
+        colChannel: '渠道', colCity: '城市', colAge: '账龄', colRisk: '风险', colStatus: '状态',
+        colEvent: '事件', colHash: '记录哈希', prevPage: '← 上一页', nextPage: '下一页 →',
+        chartDistTitle: '风险评分分布', chartRulesTitle: '规则触发统计', chartHoursTitle: '按小时活跃度 (00–23)',
+        riskListTitle: '优先复核交易列表', optHigh: '风险 ≥ 70 (高)', optMed: '风险 ≥ 45 (中+)', optAll: '全部交易',
+        anyStatus: '任意状态', showMore: '加载更多',
+        graphTitle: '资金流向图谱', gModeChain: '资金链路', gModeNet: '1–2 跳网络', gModeComm: '关联群组',
+        cinemaBtn: '▶ 播放模式', graphSelectLbl: '选择链路 / 节点:',
+        graphLegend: '点击任意账户节点可查看档案。红色“ATM · 取现”表示转为现金提取。',
+        chainsTitle: '已发现的链路与闭环', hubsTitle: '枢纽账户（归集与分散）', hubMinLbl: '对手方阈值 ≥',
+        cryptoTitle: '加密桥接（法币 ↔ 钱包）', pickCrypto: '上传加密 CSV', loadDemoCrypto: '演示加密 (25 条)',
+        crFiatId: '法币 ID', crAcc: '账户', crFiatAmt: '法币金额', crWallet: '钱包地址', crEquiv: '等值 (₸)', crDelta: '时间差', crMatch: '匹配度',
+        calibWeightsTitle: '规则权重与阈值', resetWeights: '恢复默认', thrLbl: '高风险阈值',
+        capNote: '伦理上限：若仅触发静态特征（新账户或 ATM），评分严格限制 ≤ 69。',
+        metricsTitle: '质量指标与混淆矩阵', whatIsThis: '? 这是什么？',
+        vaultTitle: '完整性保险库 (SHA-256)', verifyNow: '立即校验', tamperTest: '篡改测试',
+        auditLogTitle: '分析师操作日志（哈希链）',
+        exportTitle: '导出 results.csv 与报告', exportDesc: '选择字段与筛选条件导出最终文件（UTF-8，防 CSV 注入）。',
+        expOnlyFlagged: '仅导出高风险交易', expIncStatus: '包含分析师状态', expIncReasons: '包含触发原因',
+        dlResults: '下载 results.csv', dlAudit: '下载 audit_log.json', closeBtn: '关闭 ✕',
+        aiTitle: 'TRACE AI 助手', aiSub: '只读模式 · 分析师草稿', apiKeyBtn: 'API 密钥',
+        apiKeyHint: '可选：输入 Gemini API 密钥进行自由对话。无密钥时使用当前语言的智能本地分析。',
+        saveBtn: '保存', aiInputPh: '询问当前屏幕或数据的任何问题...', sendBtn: '发送',
+        aiLocalMode: '本地模式', aiGeminiMode: 'Gemini API 已启用', aiDraftLocal: '分析师草稿 · 本地模式',
+        aiThinking: '正在分析当前屏幕…',
+        chipSee: '你看到了什么？', chipStart: '从哪开始查？', chipAtm: '转账→ATM取现？', chipChains: '链路与枢纽',
+        qSee: '你现在在这个屏幕上看到了什么？', qStart: '最应该先检查哪 3 笔交易？',
+        qAtm: '如果他转给别人然后对方取现怎么识别？', qChains: '发现了哪些链路和枢纽？',
+        stNew: '新建', stRev: '复核中', stFlag: '标记复核', stClr: '无异常',
+        lvlHigh: '高度关注', lvlMed: '中度关注', lvlLow: '平稳基线', outOf100: '/ 100',
+        kpiOps: '交易笔数', kpiVol: '总交易额', kpiVolH: '全部金额合计', kpiAccs: '独立账户数', kpiAccsH: '收付款双方',
+        kpiHigh: '风险 ≥', kpiHighH: '占比', kpiChHub: '链路 / 枢纽', kpiHubThr: '枢纽阈值 ≥',
+        csvOk: 'CSV 审计: 正常 — 无缺失、重复或公式注入。', csvWarn: 'CSV 审计:',
+        noRows: '没有符合筛选条件的交易', pageWord: '页码', shownWord: '显示', ofWord: '/',
+        dossierBtn: '档案', onGraphBtn: '看图谱', netBtn: '网络', staticTag: '静态', capTag: '伦理上限 ≤ 69',
+        noRules: '未触发规则', atmCashout: 'ATM · 取现', noAtmEnd: '文件终点（无ATM）',
+        cycleLbl: '闭环回流', chainLbl: '过桥链路', hubIn: '归集枢纽', hubOut: '分散枢纽',
+        stepsWord: '步数', minWord: '分钟', uniqWord: '独立对手方', volWord: '总额', maxRiskWord: '最高风险',
+        matchHigh: '高', noMatches: '暂无匹配', noChains: '未发现链路。', noHubs: '当前阈值下无枢纽。',
+        vaultOk: '完整性已验证', vaultBad: '检测到数据篡改', shaRef: '基准 SHA-256:', shaCur: '当前 SHA-256:',
+        tamperCloseTop: '✕ 关闭警告', tamperTitle: '警告！检测到数据篡改',
+        tamperDesc: 'SHA-256 校验和与原始文件快照不匹配，记录可能已被修改或删除。',
+        tamperRestore: '恢复完整性（结束测试）',
+        helpTitle: '帮助', matrixTitle: '什么是混淆矩阵？', printUnavail: '当前窗口无法打印。',
+        rules: {
+          transit: '快进快出过桥', cycle: '闭环循环转账 (A→B→C→A)',
+          travel: '异常异地跳转 (< 40分钟)', burst: '短时高频连续转账',
+          spike: '金额突增 (≥常规4倍)', struct: '卡阈值拆分转账',
+          night: '深夜大额转账 (00–05点)', cashout: '线上转 ATM 取现',
+          new_acc: '新开账户 (≤ 14天)', atm_ch: 'ATM 渠道 (静态)'
+        },
+        help: {
+          csv: '支持 UTF-8 CSV，自动中和危险 Excel 公式 (=,+,-,@)。',
+          scanner: '关注指数 (0–100) 综合反映高风险交易、链路与枢纽比例。',
+          age: '交易发生时付款账户的开户天数。',
+          score: '总分为触发规则权重之和，仅静态特征触发时上限 ≤ 69。',
+          graph: '支持资金链路、1–2跳网络与关联群组三种视图。',
+          chains: '识别 60 分钟内金额保留 70–105% 的连续跳转与闭环。',
+          hubs: '识别对手方高度集中的归集或分散账户（默认 ≥ 5）。',
+          crypto: '按城市、2小时窗口和 ±8% 金额匹配法币与加密钱包。',
+          sha: '对初始文件计算 SHA-256 指纹，任何改动立即触发警报。'
+        }
+      },
+      es: {
+        subtitle: 'Terminal de Monitoreo Financiero y Cadenas',
+        printPdf: 'PDF / Imprimir', aiBtn: 'Asistente IA',
+        ethicsNote: 'Nota para analistas: el puntaje de riesgo indica prioridad de revisión, no culpabilidad. El bloqueo automático está desactivado.',
+        tabData: '1. Datos', tabRisks: '2. Riesgos', tabGraph: '3. Grafo', tabLinks: '4. Vínculos',
+        tabCrypto: '5. Puente Cripto', tabCalib: '6. Calibración', tabAudit: '7. Integridad', tabExport: '8. Exportar',
+        uploadTitle: 'Cargar CSV', dropText: 'Arrastra un archivo CSV o toca para elegir',
+        pickCsv: 'Elegir CSV', loadDemo: 'Demo (1,000 ops)', askScreenAi: 'Preguntar a IA sobre esta pantalla',
+        scannerTitle: 'Escáner Exprés', tableTitle: 'Registro de operaciones',
+        searchPh: 'Buscar ID / cuenta...', cityPh: 'Ciudad (búsqueda)...', allChannels: 'Todos los canales',
+        colTime: 'Fecha / Hora', colSender: 'Emisor', colReceiver: 'Receptor', colAmount: 'Monto (₸)',
+        colChannel: 'Canal', colCity: 'Ciudad', colAge: 'Edad cuenta', colRisk: 'Riesgo', colStatus: 'Estado',
+        colEvent: 'Evento', colHash: 'Hash', prevPage: '← Anterior', nextPage: 'Siguiente →',
+        chartDistTitle: 'Distribución de Riesgo', chartRulesTitle: 'Reglas Más Activadas', chartHoursTitle: 'Actividad por Hora (00–23)',
+        riskListTitle: 'Operaciones Prioritarias', optHigh: 'Riesgo ≥ 70 (Alto)', optMed: 'Riesgo ≥ 45 (Medio+)', optAll: 'Todas',
+        anyStatus: 'Cualquier estado', showMore: 'Ver más',
+        graphTitle: 'Grafo de Flujo de Fondos', gModeChain: 'Cadena de Mulas', gModeNet: 'Red 1–2 Saltos', gModeComm: 'Comunidades',
+        cinemaBtn: '▶ Modo Cine', graphSelectLbl: 'Seleccionar cadena / nodo:',
+        graphLegend: 'Toca cualquier cuenta para ver su expediente. La etiqueta roja «ATM · Retiro» indica cambio a efectivo.',
+        chainsTitle: 'Cadenas y Ciclos Detectados', hubsTitle: 'Hubs (Acopio y Dispersión)', hubMinLbl: 'Contrapartes ≥',
+        cryptoTitle: 'Puente Cripto (Fiat ↔ Billeteras)', pickCrypto: 'Subir CSV Cripto', loadDemoCrypto: 'Demo Cripto (25)',
+        crFiatId: 'ID Fiat', crAcc: 'Cuenta', crFiatAmt: 'Monto Fiat', crWallet: 'Billetera', crEquiv: 'Equiv (₸)', crDelta: 'Δ Tiempo', crMatch: 'Cruce',
+        calibWeightsTitle: 'Pesos de Reglas y Umbral', resetWeights: 'Restablecer', thrLbl: 'Umbral de Alto Riesgo',
+        capNote: 'Límite Ético: si solo se activan reglas estáticas (cuenta nueva o ATM), el puntaje se limita a ≤ 69.',
+        metricsTitle: 'Métricas y Matriz de Confusión', whatIsThis: '? ¿Qué es esto?',
+        vaultTitle: 'Bóveda de Integridad (SHA-256)', verifyNow: 'Verificar ahora', tamperTest: 'Prueba de Alteración',
+        auditLogTitle: 'Registro de Auditoría (Cadena Hash)',
+        exportTitle: 'Exportar results.csv e Informes', exportDesc: 'Elige columnas y filtro para descargar el archivo (UTF-8 seguro).',
+        expOnlyFlagged: 'Solo ops ≥ umbral', expIncStatus: 'Incluir estado', expIncReasons: 'Incluir motivos',
+        dlResults: 'Descargar results.csv', dlAudit: 'Descargar audit_log.json', closeBtn: 'Cerrar ✕',
+        aiTitle: 'Asistente IA TRACE', aiSub: 'Solo lectura · Borrador para analista', apiKeyBtn: 'Clave API',
+        apiKeyHint: 'Opcional: ingresa tu clave de Gemini API para diálogo libre. Sin clave funciona el motor local en tu idioma.',
+        saveBtn: 'Guardar', aiInputPh: 'Haz cualquier pregunta sobre los datos o pantalla...', sendBtn: 'Enviar',
+        aiLocalMode: 'Modo Local', aiGeminiMode: 'Gemini API Activa', aiDraftLocal: 'Borrador · Modo Local',
+        aiThinking: 'Analizando pantalla actual…',
+        chipSee: '¿Qué ves?', chipStart: '¿Por dónde empezar?', chipAtm: '¿Transfirió → retiró ATM?', chipChains: 'Cadenas y Hubs',
+        qSee: '¿Qué ves ahora mismo en esta pantalla?', qStart: '¿Qué 3 operaciones debería revisar primero?',
+        qAtm: '¿Y si transfirió a otra persona y esa persona retiró efectivo?', qChains: '¿Qué cadenas y hubs se encontraron?',
+        stNew: 'Nuevo', stRev: 'En revisión', stFlag: 'Marcar revisión', stClr: 'Sin observaciones',
+        lvlHigh: 'Atención Alta', lvlMed: 'Atención Media', lvlLow: 'Fondo Estable', outOf100: 'de 100',
+        kpiOps: 'Operaciones', kpiVol: 'Volumen Total', kpiVolH: 'Suma total', kpiAccs: 'Cuentas Únicas', kpiAccsH: 'Emisores + receptores',
+        kpiHigh: 'Riesgo ≥', kpiHighH: 'del archivo', kpiChHub: 'Cadenas / Hubs', kpiHubThr: 'Umbral hub ≥',
+        csvOk: 'Auditoría CSV: OK — sin vacíos, duplicados ni fórmulas peligrosas.', csvWarn: 'Auditoría CSV:',
+        noRows: 'No hay operaciones con este filtro', pageWord: 'Página', shownWord: 'Mostrando', ofWord: 'de',
+        dossierBtn: 'Expediente', onGraphBtn: 'Ver Grafo', netBtn: 'Red', staticTag: 'estático', capTag: 'Límite Ético ≤ 69',
+        noRules: 'Sin reglas activadas', atmCashout: 'ATM · Retiro efectivo', noAtmEnd: 'Fin en archivo (sin ATM)',
+        cycleLbl: 'Ciclo Circular', chainLbl: 'Cadena de Tránsito', hubIn: 'Hub Entrante', hubOut: 'Hub Saliente',
+        stepsWord: 'Pasos', minWord: 'min', uniqWord: 'Contrapartes únicas', volWord: 'Volumen', maxRiskWord: 'Riesgo máx.',
+        matchHigh: 'Alto', noMatches: 'Sin coincidencias', noChains: 'No se detectaron cadenas.', noHubs: 'Sin hubs en este umbral.',
+        vaultOk: 'INTEGRIDAD VERIFICADA', vaultBad: 'ALTERACIÓN DETECTADA', shaRef: 'SHA-256 Base:', shaCur: 'SHA-256 Actual:',
+        tamperCloseTop: '✕ Cerrar advertencia', tamperTitle: '¡ATENCIÓN! ALTERACIÓN DE DATOS DETECTADA',
+        tamperDesc: 'La suma SHA-256 no coincide con la copia original del archivo. Los registros pudieron ser modificados o eliminados.',
+        tamperRestore: 'Restaurar Integridad (Quitar prueba)',
+        helpTitle: 'Ayuda', matrixTitle: '¿Qué es la matriz de confusión?', printUnavail: 'Impresión no disponible aquí.',
+        rules: {
+          transit: 'Tránsito rápido (entra → sale)', cycle: 'Ciclo circular (A→B→C→A)',
+          travel: 'Viaje imposible (ciudades < 40m)', burst: 'Ráfaga rápida (≥4 en 10 min)',
+          spike: 'Salto de monto (≥4× normal)', struct: 'Fraccionamiento bajo umbral',
+          night: 'Operación nocturna alta (00–05h)', cashout: 'Cambio a retiro ATM',
+          new_acc: 'Cuenta nueva (≤ 14 días)', atm_ch: 'Canal ATM (estático)'
+        },
+        help: {
+          csv: 'Acepta CSV UTF-8 (, o ;). Neutraliza fórmulas Excel peligrosas (=,+,-,@).',
+          scanner: 'Índice de atención (0–100) según operaciones de alto riesgo, cadenas y hubs.',
+          age: 'Antigüedad en días de la cuenta emisora al momento de operar.',
+          score: 'Suma de pesos (0–100). Si solo hay señales estáticas, se limita a ≤ 69.',
+          graph: 'Tres modos: Cadena de Mulas (Modo Cine), Red 1–2 Saltos y Comunidades.',
+          chains: 'Detecta tránsito rápido (≤60m, 70–105% del monto) de ≥3 saltos y ciclos.',
+          hubs: 'Cuentas con alta concentración de contrapartes (por defecto ≥ 5).',
+          crypto: 'Cruza fiat con billeteras cripto por ciudad, ventana ≤ 2h y monto ±8%.',
+          sha: 'Huella SHA-256 del archivo inicial para detectar cualquier manipulación.'
+        }
+      }
+    };
+
+    const T = k => (DICT[state.lang] && DICT[state.lang][k]) || DICT.ru[k] || k;
+    const ruleName = id => (DICT[state.lang]?.rules?.[id]) || DICT.ru.rules[id] || id;
+    const helpText = id => (DICT[state.lang]?.help?.[id]) || DICT.ru.help[id] || '';
+    const statusLabel = k => ({ new: T('stNew'), in_review: T('stRev'), flagged: T('stFlag'), cleared: T('stClr') }[k] || k);
+    const statusCls = k => ({ new: 'pill-info', in_review: 'pill-med', flagged: 'pill-high', cleared: 'pill-low' }[k] || 'pill-info');
+
+    function fmtAgeDays(n) {
+      const v = Math.max(0, Math.round(Number(n) || 0)), l = state.lang;
+      if (l === 'kk') return `${v} күн`;
+      if (l === 'en') return v === 1 ? '1 day' : `${v} days`;
+      if (l === 'ja') return `${v}日`;
+      if (l === 'zh') return `${v}天`;
+      if (l === 'es') return v === 1 ? '1 día' : `${v} días`;
+      const m10 = v % 10, m100 = v % 100;
+      if (m10 === 1 && m100 !== 11) return `${v} день`;
+      if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return `${v} дня`;
+      return `${v} дней`;
+    }
+
+    /* =====================================================================
+       3. RULES, CITIES & STATE
+       ===================================================================== */
+    const DEFAULT_RULES = [
+      { id: 'transit', w: 28, behavior: true }, { id: 'cycle', w: 32, behavior: true },
+      { id: 'travel', w: 30, behavior: true }, { id: 'burst', w: 24, behavior: true },
+      { id: 'spike', w: 24, behavior: true }, { id: 'struct', w: 18, behavior: true },
+      { id: 'night', w: 14, behavior: true }, { id: 'cashout', w: 20, behavior: true },
+      { id: 'new_acc', w: 15, behavior: false }, { id: 'atm_ch', w: 10, behavior: false }
+    ];
+
+    const KZ_CITIES = [
+      { name: 'Алматы', aliases: ['almaty','алмата','fkvfns','алм'] },
+      { name: 'Астана', aliases: ['astana','нур-султан','nur-sultan','fcnfyf','аст'] },
+      { name: 'Шымкент', aliases: ['shymkent','чимкент','ibvrtyn','шым'] },
+      { name: 'Актобе', aliases: ['aktobe','актюбинск','frnj,t'] },
+      { name: 'Караганда', aliases: ['karaganda','караганды','rfhfufylf'] },
+      { name: 'Кызылорда', aliases: ['kyzylorda','кзыл-орда','rskshlf','кызыл'] },
+      { name: 'Атырау', aliases: ['atyrau','гурьев','fnshe'] },
+      { name: 'Тараз', aliases: ['taraz','джамбул','nfhfp'] },
+      { name: 'Костанай', aliases: ['kostanay','кустанай','rjcnfyfq'] },
+      { name: 'Павлодар', aliases: ['pavlodar','gfdkjlfh'] },
+      { name: 'Актау', aliases: ['aktau','frnfe'] },
+      { name: 'Семей', aliases: ['semey','семипалатинск','ctvtq'] },
+      { name: 'Уральск', aliases: ['uralsk','орал','ehfkmcr'] },
+      { name: 'Кокшетау', aliases: ['kokshetau','rjrctne'] },
+      { name: 'Туркестан', aliases: ['turkestan','nehrecnfy'] }
+    ];
+
+    const state = {
+      theme: safeStore.get('trace_theme', 'dark') === 'light' ? 'light' : 'dark',
+      lang: ['ru','kk','en','ja','zh','es'].includes(safeStore.get('trace_lang', 'ru')) ? safeStore.get('trace_lang', 'ru') : 'ru',
+      tab: 'data',
+      sourceName: 'demo_1000.csv',
+      hasLabel: true,
+      rawRows: [], scored: [], chains: [], hubs: [], accounts: {},
+      cryptoRows: [], cryptoMatches: [],
+      auditInfo: { issues: [], dupes: 0, empty: 0, neg: 0, formulas: 0, selfTx: 0 },
+      weights: Object.fromEntries(DEFAULT_RULES.map(r => [r.id, r.w])),
+      threshold: 70, hubMin: 5, statuses: {},
+      dataPage: 1, riskLimit: 25, gMode: 'chain',
+      cinemaTimer: null, cinemaStep: 0, selectedAcc: null,
+      vault: { frozenHash: '', tampered: false, log: [] }
+    };
+
+    /* =====================================================================
+       4. DEMO DATASET, CSV PARSER & RISK ENGINE
+       ===================================================================== */
+    function buildDemoRows() {
+      let seed = 20261228;
+      const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+      const pick = arr => arr[Math.floor(rnd() * arr.length)];
+      const cities = KZ_CITIES.map(c => c.name);
+      const channels = ['mobile','mobile','mobile','card','card','web','atm'];
+      const rows = [], pad = n => String(n).padStart(2, '0');
+      const fmtTs = ms => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+      const add = (ms, s, r, amt, ch, city, age, lbl = 0) => rows.push({ timestamp: fmtTs(ms), sender_account: s, receiver_account: r, amount: Math.round(amt), channel: ch, city, sender_account_age_days: age, _label: lbl });
+
+      const t0 = Date.parse('2026-11-14T02:10:15');
+      add(t0, 'ACC0201', 'ACC0202', 495000, 'web', 'Алматы', 11, 1);
+      add(t0 + 11*60000, 'ACC0202', 'ACC0203', 488000, 'mobile', 'Алматы', 6, 1);
+      add(t0 + 24*60000, 'ACC0203', 'ACC0204', 480000, 'mobile', 'Астана', 9, 1);
+      add(t0 + 37*60000, 'ACC0204', 'ACC0205', 472000, 'atm', 'Шымкент', 4, 1);
+
+      const t1 = Date.parse('2026-11-18T19:05:00');
+      add(t1, 'ACC0206', 'ACC0207', 995000, 'web', 'Актобе', 420, 1);
+      add(t1 + 9*60000, 'ACC0207', 'ACC0208', 980000, 'mobile', 'Актобе', 5, 1);
+      add(t1 + 21*60000, 'ACC0208', 'ACC0209', 965000, 'mobile', 'Караганда', 8, 1);
+      add(t1 + 34*60000, 'ACC0209', 'ACC0210', 950000, 'mobile', 'Кызылорда', 10, 1);
+      add(t1 + 49*60000, 'ACC0210', 'ACC0211', 935000, 'atm', 'Атырау', 7, 1);
+
+      const t2 = Date.parse('2026-11-20T22:15:00');
+      add(t2, 'ACC0212', 'ACC0213', 380000, 'mobile', 'Тараз', 280, 1);
+      add(t2 + 16*60000, 'ACC0213', 'ACC0214', 374000, 'web', 'Тараз', 190, 1);
+      add(t2 + 31*60000, 'ACC0214', 'ACC0212', 369000, 'mobile', 'Тараз', 310, 1);
+
+      const t4 = Date.parse('2026-11-12T14:10:00');
+      add(t4, 'ACC0219', 'ACC0015', 42000, 'card', 'Кызылорда', 540, 1);
+      add(t4 + 14*60000, 'ACC0219', 'ACC0033', 185000, 'card', 'Астана', 540, 1);
+
+      const t6 = Date.parse('2026-11-19T16:00:00');
+      for (let i = 1; i <= 10; i++) add(t6 + i*6*60000, `ACC${String(i).padStart(4,'0')}`, 'ACC0221', 49800, 'mobile', 'Алматы', 240 + i*10, 1);
+      add(t6 + 68*60000, 'ACC0221', 'ACC0222', 488000, 'atm', 'Алматы', 12, 1);
+
+      const t7 = Date.parse('2026-11-21T18:20:00');
+      for (let i = 11; i <= 19; i++) add(t7 + (i-11)*4*60000, 'ACC0223', `ACC${String(i).padStart(4,'0')}`, 99500, 'web', 'Астана', 18, 1);
+
+      const tSpike = Date.parse('2026-11-03T12:00:00');
+      for (let d = 0; d < 8; d++) add(tSpike + d*2*86400000, 'ACC0224', `ACC${String(30+d).padStart(4,'0')}`, 18000, 'mobile', 'Павлодар', 700, 0);
+      add(Date.parse('2026-11-24T03:12:45'), 'ACC0224', 'ACC0195', 320000, 'mobile', 'Павлодар', 720, 1);
+
+      const t8 = Date.parse('2026-11-22T02:44:00');
+      for (let k = 0; k < 5; k++) add(t8 + k*45000, 'ACC0225', `ACC${String(40+k).padStart(4,'0')}`, 49900, 'mobile', 'Актау', 360, 1);
+
+      add(Date.parse('2026-11-10T14:25:00'), 'ACC0227', 'ACC0060', 12500, 'mobile', 'Кызылорда', 4, 0);
+      add(Date.parse('2026-11-12T11:40:00'), 'ACC0228', 'ACC0062', 20000, 'atm', 'Туркестан', 6, 0);
+
+      const accHome = {}, accAge = {};
+      for (let i = 1; i <= 190; i++) {
+        const id = `ACC${String(i).padStart(4,'0')}`;
+        accHome[id] = cities[i % cities.length]; accAge[id] = 120 + (i * 17) % 1400;
+      }
+      const baseStart = Date.parse('2026-11-01T08:00:00');
+      while (rows.length < 1000) {
+        const si = 1 + Math.floor(rnd() * 190);
+        let ri = 1 + Math.floor(rnd() * 190);
+        if (ri === si) ri = (ri % 190) + 1;
+        const s = `ACC${String(si).padStart(4,'0')}`, r = `ACC${String(ri).padStart(4,'0')}`;
+        const ms = baseStart + Math.floor(rnd()*27)*86400000 + Math.floor(rnd()*13)*3600000 + Math.floor(rnd()*3600000);
+        let amt = Math.round((4000 + rnd() * 68000) / 100) * 100;
+        if (amt >= 49000 && amt < 50000) amt = 46200;
+        add(ms, s, r, amt, pick(channels), accHome[s], accAge[s], 0);
+      }
+      rows.sort((a, b) => toMs(a.timestamp) - toMs(b.timestamp));
+      return rows.map((r, i) => ({ transaction_id: `T${String(i+1).padStart(6,'0')}`, ...r }));
+    }
+
+    function parseCsv(text) {
+      const clean = String(text || '').replace(/^\uFEFF/, '').trim();
+      const lines = clean.split(/\r?\n/).filter(l => l.trim());
+      if (lines.length < 2) throw new Error('Empty CSV');
+      const sep = (lines[0].split(';').length > lines[0].split(',').length) ? ';' : ',';
+      const splitLine = line => {
+        const out = []; let cur = '', inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') inQ = !inQ;
+          else if (ch === sep && !inQ) { out.push(cur.trim()); cur = ''; }
+          else cur += ch;
+        }
+        out.push(cur.trim()); return out;
+      };
+      const hdr = splitLine(lines[0]).map(h => h.toLowerCase().replace(/^"|"$/g, ''));
+      const idx = name => hdr.indexOf(name);
+      const hasLabel = idx('is_suspicious') >= 0 || idx('label') >= 0;
+      const lblIdx = idx('is_suspicious') >= 0 ? idx('is_suspicious') : idx('label');
+      const seen = new Set(), rows = [], audit = { issues: [], dupes: 0, empty: 0, neg: 0, formulas: 0, selfTx: 0 };
+      const sanitize = v => { const s = String(v ?? '').replace(/^"|"$/g, ''); if (/^[=+\-@]/.test(s)) { audit.formulas++; return "'" + s; } return s; };
+
+      for (let i = 1; i < lines.length; i++) {
+        const c = splitLine(lines[i]);
+        if (c.length < 5) { audit.empty++; continue; }
+        const id = sanitize(c[idx('transaction_id') >= 0 ? idx('transaction_id') : 0]) || `T${String(i).padStart(6,'0')}`;
+        if (seen.has(id)) audit.dupes++;
+        seen.add(id);
+        const ts = sanitize(c[idx('timestamp') >= 0 ? idx('timestamp') : 1]);
+        const s = sanitize(c[idx('sender_account') >= 0 ? idx('sender_account') : 2]);
+        const r = sanitize(c[idx('receiver_account') >= 0 ? idx('receiver_account') : 3]);
+        const amt = Number(String(c[idx('amount') >= 0 ? idx('amount') : 4]).replace(/\s+/g, '').replace(',', '.')) || 0;
+        const ch = sanitize(c[idx('channel') >= 0 ? idx('channel') : 5] || 'mobile').toLowerCase();
+        const city = sanitize(c[idx('city') >= 0 ? idx('city') : 6] || 'Алматы');
+        const age = Number(c[idx('sender_account_age_days') >= 0 ? idx('sender_account_age_days') : 7]) || 0;
+        if (!ts || !s || !r) audit.empty++;
+        if (amt <= 0) audit.neg++;
+        if (s && s === r) audit.selfTx++;
+        rows.push({ transaction_id: id, timestamp: ts, sender_account: s, receiver_account: r, amount: amt, channel: ch, city, sender_account_age_days: age, _label: hasLabel ? (Number(c[lblIdx]) ? 1 : 0) : null });
+      }
+      if (audit.dupes) audit.issues.push(`ID dupes: ${audit.dupes}`);
+      if (audit.formulas) audit.issues.push(`Sanitized formulas: ${audit.formulas}`);
+      if (audit.neg) audit.issues.push(`<=0 amounts: ${audit.neg}`);
+      if (audit.selfTx) audit.issues.push(`Self-tx: ${audit.selfTx}`);
+      return { rows, audit, hasLabel };
+    }
+
+    function scoreAll() {
+      const rows = state.rawRows.map(r => ({ ...r, _ms: toMs(r.timestamp), rules: [], score: 0, capped: false }));
+      const byS = {}, byR = {}, accs = {};
+      const ensure = id => (accs[id] = accs[id] || { id, maxScore: 0, sumIn: 0, sumOut: 0, inC: 0, outC: 0, inS: new Set(), outR: new Set(), age: null, cities: new Set(), chs: new Set(), inTimes: [], outTimes: [] });
+
+      rows.forEach(r => {
+        (byS[r.sender_account] = byS[r.sender_account] || []).push(r);
+        (byR[r.receiver_account] = byR[r.receiver_account] || []).push(r);
+        const sa = ensure(r.sender_account), ra = ensure(r.receiver_account);
+        sa.sumOut += r.amount; sa.outC++; sa.outR.add(r.receiver_account); sa.age = r.sender_account_age_days;
+        sa.cities.add(r.city); sa.chs.add(r.channel); sa.outTimes.push({ ms: r._ms, other: r.receiver_account });
+        ra.sumIn += r.amount; ra.inC++; ra.inS.add(r.sender_account);
+        ra.cities.add(r.city); ra.chs.add(r.channel); ra.inTimes.push({ ms: r._ms, other: r.sender_account });
+      });
+      Object.values(byS).forEach(arr => arr.sort((a, b) => a._ms - b._ms));
+      Object.values(byR).forEach(arr => arr.sort((a, b) => a._ms - b._ms));
+
+      const avgS = {};
+      Object.keys(byS).forEach(k => { avgS[k] = byS[k].reduce((s, x) => s + x.amount, 0) / Math.max(1, byS[k].length); });
+
+      const chainEdges = new Set(), cycleEdges = new Set(), chains = [], visited = new Set();
+      rows.forEach(r => {
+        if (visited.has(r.transaction_id)) return;
+        const seq = [r], seenAcc = new Set([r.sender_account, r.receiver_account]);
+        let cur = r, isCycle = false;
+        for (let step = 0; step < 7; step++) {
+          const nexts = (byS[cur.receiver_account] || []).filter(n => n._ms > cur._ms && (n._ms - cur._ms) <= 60 * 60000 && n.amount >= cur.amount * 0.70 && n.amount <= cur.amount * 1.05);
+          if (!nexts.length) break;
+          const nxt = nexts[0]; seq.push(nxt);
+          if (seenAcc.has(nxt.receiver_account)) { isCycle = true; break; }
+          seenAcc.add(nxt.receiver_account); cur = nxt;
+        }
+        if (seq.length >= 3) {
+          seq.forEach(x => { visited.add(x.transaction_id); chainEdges.add(x.transaction_id); if (isCycle) cycleEdges.add(x.transaction_id); });
+          const last = seq[seq.length - 1];
+          chains.push({
+            id: (isCycle ? 'CYCLE-' : 'CHAIN-') + (chains.length + 1), type: isCycle ? 'cycle' : 'chain',
+            steps: seq, durMin: Math.max(1, Math.round((last._ms - seq[0]._ms) / 60000)),
+            startAmt: seq[0].amount, endAmt: last.amount, hasAtmCashout: seq.some(x => x.channel === 'atm')
+          });
+        }
+      });
+
+      const thrs = [50000, 100000, 200000, 500000, 1000000];
+      rows.forEach(r => {
+        const sArr = byS[r.sender_account] || [], rIn = byR[r.sender_account] || [];
+        const quickIn = rIn.find(x => x._ms < r._ms && (r._ms - x._ms) <= 75 * 60000 && r.amount >= x.amount * 0.70 && r.amount <= x.amount * 1.05);
+        if (quickIn || chainEdges.has(r.transaction_id)) r.rules.push('transit');
+        if (cycleEdges.has(r.transaction_id)) r.rules.push('cycle');
+        if (sArr.some(x => x !== r && Math.abs(x._ms - r._ms) <= 40 * 60000 && x.city !== r.city)) r.rules.push('travel');
+        if (sArr.filter(x => Math.abs(x._ms - r._ms) <= 10 * 60000).length >= 4) r.rules.push('burst');
+        if (sArr.length >= 4 && r.amount >= avgS[r.sender_account] * 4 && r.amount >= 150000) r.rules.push('spike');
+        if (thrs.some(t => r.amount >= t * 0.97 && r.amount < t)) r.rules.push('struct');
+        const hr = new Date(r._ms).getHours();
+        if (hr >= 0 && hr <= 5 && r.amount >= 45000) r.rules.push('night');
+        if (r.channel === 'atm' && (quickIn || chainEdges.has(r.transaction_id) || r.amount >= 250000)) r.rules.push('cashout');
+        if (r.sender_account_age_days > 0 && r.sender_account_age_days <= 14) r.rules.push('new_acc');
+        if (r.channel === 'atm') r.rules.push('atm_ch');
+
+        let sum = 0, hasBeh = false;
+        r.rules.forEach(rid => {
+          sum += Number(state.weights[rid] || 0);
+          if (DEFAULT_RULES.find(d => d.id === rid)?.behavior) hasBeh = true;
+        });
+        if (!hasBeh && sum > 69) { sum = 69; r.capped = true; }
+        r.score = Math.min(100, Math.round(sum));
+        if (accs[r.sender_account].maxScore < r.score) accs[r.sender_account].maxScore = r.score;
+        if (accs[r.receiver_account].maxScore < r.score) accs[r.receiver_account].maxScore = r.score;
+      });
+
+      const hubs = [], minU = Number(state.hubMin) || 5;
+      const burst12 = arr => {
+        if (arr.length < 4) return 0;
+        const s = arr.slice().sort((x, y) => x.ms - y.ms); let best = 0;
+        for (let i = 0; i < s.length; i++) {
+          const set = new Set();
+          for (let j = i; j < s.length && s[j].ms - s[i].ms <= 12 * 3600000; j++) set.add(s[j].other);
+          if (set.size > best) best = set.size;
+        }
+        return best;
+      };
+      Object.values(accs).forEach(a => {
+        if (a.inS.size >= minU || burst12(a.inTimes) >= Math.max(4, minU - 1)) hubs.push({ id: a.id, roleKey: 'hubIn', unique: a.inS.size, sum: a.sumIn, maxScore: a.maxScore });
+        if (a.outR.size >= minU || burst12(a.outTimes) >= Math.max(4, minU - 1)) hubs.push({ id: a.id, roleKey: 'hubOut', unique: a.outR.size, sum: a.sumOut, maxScore: a.maxScore });
+      });
+      hubs.sort((a, b) => b.unique - a.unique || b.sum - a.sum);
+
+      state.scored = rows; state.chains = chains; state.hubs = hubs; state.accounts = accs;
+    }
+
+    /* =====================================================================
+       5. SHA-256 VAULT + RED TAMPER OVERLAY
+       ===================================================================== */
+    function initVault() {
+      const snap = JSON.stringify(state.rawRows.map(r => `${r.transaction_id}|${r.amount}|${r.sender_account}|${r.receiver_account}`));
+      state.vault.frozenHash = sha256(snap); state.vault.tampered = false;
+      logEvent(`CSV: ${state.sourceName} (${state.rawRows.length})`);
+    }
+    function logEvent(msg) {
+      const prev = state.vault.log.length ? state.vault.log[state.vault.log.length - 1].hash : '0000000000000000';
+      const ts = new Date().toLocaleTimeString('ru-RU');
+      state.vault.log.push(Object.freeze({ ts, msg, hash: sha256(prev + '|' + ts + '|' + msg) }));
+      document.getElementById('bdgAudit').textContent = state.vault.log.length;
+    }
+    function verifyVault() {
+      const snap = JSON.stringify(state.rawRows.map(r => `${r.transaction_id}|${r.amount}|${r.sender_account}|${r.receiver_account}`));
+      const cur = sha256(snap);
+      const ok = !state.vault.tampered && cur === state.vault.frozenHash;
+      const pill = document.getElementById('integrityPill');
+      if (pill) {
+        pill.textContent = ok ? `SHA-256: OK (${cur.slice(0, 10)}…)` : `SHA-256: ${T('vaultBad')}!`;
+        pill.style.color = ok ? 'var(--ok)' : 'var(--danger)';
+      }
+      return { ok, cur };
+    }
+    function showTamperOverlay() {
+      const v = verifyVault();
+      document.getElementById('btnCloseTamperTop').textContent = T('tamperCloseTop');
+      document.getElementById('tamperTitle').textContent = T('tamperTitle');
+      document.getElementById('tamperDesc').textContent = T('tamperDesc');
+      document.getElementById('btnRestoreTamper').textContent = T('tamperRestore');
+      document.getElementById('tamperHashInfo').textContent = `${T('shaRef')} ${state.vault.frozenHash}\n${T('shaCur')} ${state.vault.tampered ? 'TAMPERED_0000deadbeef' + v.cur.slice(20) : v.cur}`;
+      document.getElementById('tamperOverlay').classList.add('open');
+    }
+    function hideTamperOverlay() { document.getElementById('tamperOverlay').classList.remove('open'); }
+
+    /* =====================================================================
+       6. RENDERING ALL 8 TABS (100% LOCALIZED)
+       ===================================================================== */
+    function renderAll() {
+      scoreAll();
+      const high = state.scored.filter(r => r.score >= state.threshold);
+      document.getElementById('bdgData').textContent = state.scored.length;
+      document.getElementById('bdgRisks').textContent = high.length;
+      document.getElementById('bdgGraph').textContent = state.chains.length;
+      document.getElementById('bdgLinks').textContent = state.chains.length + state.hubs.length;
+      document.getElementById('bdgCrypto').textContent = state.cryptoMatches.length;
+      document.getElementById('expThrNum').textContent = state.threshold;
+
+      // Status filter dropdown localized
+      const stSel = document.getElementById('statusFilterRisk');
+      const prevSt = stSel.value;
+      stSel.innerHTML = `<option value="">${esc(T('anyStatus'))}</option>` +
+        ['new','in_review','flagged','cleared'].map(k => `<option value="${k}">${esc(statusLabel(k))}</option>`).join('');
+      stSel.value = prevSt;
+
+      renderDataTab(high);
+      renderRisksTab();
+      renderGraphControls();
+      renderGraph();
+      renderLinksTab();
+      renderCryptoTab();
+      renderCalibTab();
+      renderAuditTab();
+      updateAiContext();
+    }
+
+    function renderDataTab(high) {
+      const total = Math.max(1, state.scored.length);
+      const idxScore = Math.min(100, Math.round((high.length / total) * 420 + state.chains.length * 8 + state.hubs.length * 4));
+      const color = idxScore >= 65 ? 'var(--danger)' : idxScore >= 35 ? 'var(--warn)' : 'var(--ok)';
+      const r = 42, circ = 2 * Math.PI * r, dash = circ * (idxScore / 100);
+      document.getElementById('scannerGauge').innerHTML = `
+        <svg viewBox="0 0 104 104" width="104" height="104">
+          <circle cx="52" cy="52" r="${r}" fill="none" stroke="var(--border)" stroke-width="9"/>
+          <circle cx="52" cy="52" r="${r}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round"
+            stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 52 52)"/>
+          <text x="52" y="50" text-anchor="middle" fill="var(--text)" font-size="22" font-weight="800">${idxScore}</text>
+          <text x="52" y="66" text-anchor="middle" fill="var(--text-3)" font-size="10">${esc(T('outOf100'))}</text>
+        </svg>`;
+      const lvl = document.getElementById('scannerLevelPill');
+      lvl.textContent = idxScore >= 65 ? T('lvlHigh') : idxScore >= 35 ? T('lvlMed') : T('lvlLow');
+      lvl.className = 'pill ' + (idxScore >= 65 ? 'pill-high' : idxScore >= 35 ? 'pill-med' : 'pill-low');
+      document.getElementById('scannerSummaryText').textContent = `${T('kpiHigh')} ${state.threshold}: ${high.length} · ${T('kpiChHub')}: ${state.chains.length} / ${state.hubs.length}`;
+
+      const top3 = state.scored.slice().sort((a, b) => b.score - a.score || b.amount - a.amount).slice(0, 3);
+      document.getElementById('scannerTop3').innerHTML = top3.map(t => `
+        <button type="button" class="btn btn-xs" style="justify-content:space-between;width:100%" data-open-tx="${esc(t.transaction_id)}">
+          <span class="mono">${esc(t.transaction_id)} · ${esc(t.sender_account)} → ${esc(t.receiver_account)}</span>
+          <span class="pill pill-high">${t.score}</span>
+        </button>`).join('');
+
+      document.getElementById('csvAuditBox').innerHTML = state.auditInfo.issues.length
+        ? `<span class="pill pill-med">${esc(T('csvWarn'))}</span> ${state.auditInfo.issues.map(esc).join(' · ')}`
+        : `<span class="pill pill-low">OK</span> ${esc(T('csvOk'))}`;
+
+      const sumAll = state.scored.reduce((s, x) => s + x.amount, 0);
+      document.getElementById('dataKpis').innerHTML = [
+        [T('kpiOps'), fmtNum(state.scored.length), state.sourceName],
+        [T('kpiVol'), fmtNum(sumAll) + ' ₸', T('kpiVolH')],
+        [T('kpiAccs'), fmtNum(Object.keys(state.accounts).length), T('kpiAccsH')],
+        [`${T('kpiHigh')} ${state.threshold}`, fmtNum(high.length), `${((high.length/total)*100).toFixed(1)}% ${T('kpiHighH')}`],
+        [T('kpiChHub'), `${state.chains.length} / ${state.hubs.length}`, `${T('kpiHubThr')} ${state.hubMin}`]
+      ].map(([l, v, h]) => `<div class="kpi"><div class="kpi-label">${esc(l)}</div><div class="kpi-val">${esc(v)}</div><div class="kpi-hint">${esc(h)}</div></div>`).join('');
+
+      const q = document.getElementById('searchData').value.trim().toLowerCase();
+      const city = document.getElementById('cityData').value.trim().toLowerCase();
+      const ch = document.getElementById('channelData').value;
+      const filtered = state.scored.filter(r => {
+        if (q && !(r.transaction_id.toLowerCase().includes(q) || r.sender_account.toLowerCase().includes(q) || r.receiver_account.toLowerCase().includes(q))) return false;
+        if (city && !r.city.toLowerCase().includes(city)) return false;
+        if (ch && r.channel !== ch) return false;
+        return true;
+      });
+      const perPage = 25, maxP = Math.max(1, Math.ceil(filtered.length / perPage));
+      if (state.dataPage > maxP) state.dataPage = maxP;
+      const slice = filtered.slice((state.dataPage - 1) * perPage, state.dataPage * perPage);
+      document.getElementById('dataPageInfo').textContent = `${T('shownWord')} ${slice.length} ${T('ofWord')} ${filtered.length} · ${T('pageWord')} ${state.dataPage} / ${maxP}`;
+      document.getElementById('dataTbody').innerHTML = slice.map(r => {
+        const stK = state.statuses[r.transaction_id] || 'new';
+        const pCls = r.score >= state.threshold ? 'pill-high' : r.score >= 45 ? 'pill-med' : 'pill-low';
+        return `<tr>
+          <td><button type="button" class="link-btn" data-open-tx="${esc(r.transaction_id)}">${esc(r.transaction_id)}</button></td>
+          <td class="mono">${esc(r.timestamp)}</td>
+          <td><button type="button" class="link-btn" data-open-acc="${esc(r.sender_account)}">${esc(r.sender_account)}</button></td>
+          <td><button type="button" class="link-btn" data-open-acc="${esc(r.receiver_account)}">${esc(r.receiver_account)}</button></td>
+          <td class="mono">${fmtNum(r.amount)} ₸</td>
+          <td>${esc(r.channel)}</td>
+          <td>${esc(r.city)}</td>
+          <td>${esc(fmtAgeDays(r.sender_account_age_days))}</td>
+          <td><span class="pill ${pCls}">${r.score}</span></td>
+          <td><span class="pill ${statusCls(stK)}">${esc(statusLabel(stK))}</span></td>
+        </tr>`;
+      }).join('') || `<tr><td colspan="10" style="text-align:center;color:var(--text-3)">${esc(T('noRows'))}</td></tr>`;
+    }
+
+    function renderRisksTab() {
+      const buckets = [0, 0, 0, 0, 0];
+      state.scored.forEach(r => { buckets[Math.min(4, Math.floor(r.score / 20))]++; });
+      const bLbl = ['0–19','20–39','40–59','60–79','80–100'], bMax = Math.max(1, ...buckets);
+      document.getElementById('chartDist').innerHTML = `<svg viewBox="0 0 320 130" width="100%">${buckets.map((v, i) => {
+        const h = Math.max(4, Math.round((v / bMax) * 86)), col = i >= 4 ? 'var(--danger)' : i === 3 ? 'var(--warn)' : 'var(--accent)';
+        return `<rect x="${16 + i*60}" y="${102 - h}" width="40" height="${h}" rx="5" fill="${col}"/><text x="${36 + i*60}" y="${96 - h}" text-anchor="middle" fill="var(--text-2)" font-size="10">${v}</text><text x="${36 + i*60}" y="120" text-anchor="middle" fill="var(--text-3)" font-size="10">${bLbl[i]}</text>`;
+      }).join('')}</svg>`;
+
+      const rCounts = {};
+      state.scored.forEach(r => r.rules.forEach(rid => { rCounts[rid] = (rCounts[rid] || 0) + 1; }));
+      const topR = DEFAULT_RULES.map(d => ({ id: d.id, name: ruleName(d.id), c: rCounts[d.id] || 0 })).sort((a, b) => b.c - a.c).slice(0, 5);
+      const rMax = Math.max(1, ...topR.map(x => x.c));
+      document.getElementById('chartRules').innerHTML = `<svg viewBox="0 0 320 130" width="100%">${topR.map((x, i) => {
+        const w = Math.max(6, Math.round((x.c / rMax) * 145)), y = 10 + i * 24;
+        return `<text x="4" y="${y + 12}" fill="var(--text-2)" font-size="10">${esc(x.name.slice(0, 22))}</text><rect x="148" y="${y + 2}" width="${w}" height="13" rx="4" fill="var(--purple)"/><text x="${153 + w}" y="${y + 12}" fill="var(--text)" font-size="10" font-weight="700">${x.c}</text>`;
+      }).join('')}</svg>`;
+
+      const hrs = new Array(24).fill(0);
+      state.scored.forEach(r => { const h = new Date(r._ms).getHours(); if (h >= 0 && h < 24) hrs[h]++; });
+      const hMax = Math.max(1, ...hrs);
+      document.getElementById('chartHours').innerHTML = `<svg viewBox="0 0 320 130" width="100%">${hrs.map((v, i) => {
+        const h = Math.max(3, Math.round((v / hMax) * 88)), col = i <= 5 ? 'var(--warn)' : 'var(--accent)';
+        return `<rect x="${10 + i*12.6}" y="${102 - h}" width="9" height="${h}" rx="2" fill="${col}"/>${i % 4 === 0 ? `<text x="${14 + i*12.6}" y="120" text-anchor="middle" fill="var(--text-3)" font-size="9">${String(i).padStart(2,'0')}</text>` : ''}`;
+      }).join('')}</svg>`;
+
+      const q = document.getElementById('searchRisk').value.trim().toLowerCase();
+      const city = document.getElementById('cityRisk').value.trim().toLowerCase();
+      const minS = Number(document.getElementById('minScoreRisk').value) || 0;
+      const stF = document.getElementById('statusFilterRisk').value;
+      const list = state.scored.filter(r => {
+        if (r.score < minS) return false;
+        if (q && !(r.transaction_id.toLowerCase().includes(q) || r.sender_account.toLowerCase().includes(q) || r.receiver_account.toLowerCase().includes(q))) return false;
+        if (city && !r.city.toLowerCase().includes(city)) return false;
+        if (stF && (state.statuses[r.transaction_id] || 'new') !== stF) return false;
+        return true;
+      }).sort((a, b) => b.score - a.score || b.amount - a.amount);
+
+      document.getElementById('riskCountPill').textContent = list.length;
+      document.getElementById('riskList').innerHTML = list.slice(0, state.riskLimit).map(r => {
+        const stKey = state.statuses[r.transaction_id] || 'new';
+        const pCls = r.score >= state.threshold ? 'pill-high' : r.score >= 45 ? 'pill-med' : 'pill-low';
+        const chips = r.rules.map(rid => {
+          const d = DEFAULT_RULES.find(x => x.id === rid);
+          return `<span class="pill ${d?.behavior ? 'pill-med' : 'pill-info'}">${esc(ruleName(rid))} (+${state.weights[rid]})</span>`;
+        }).join('');
+        return `<div class="risk-item">
+          <div class="risk-top">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="pill ${pCls}">${esc(T('colRisk'))} ${r.score}</span>
+              <button type="button" class="link-btn" data-open-tx="${esc(r.transaction_id)}">${esc(r.transaction_id)}</button>
+              <span class="mono">${esc(r.sender_account)} → ${esc(r.receiver_account)}</span>
+              <strong>${fmtNum(r.amount)} ₸</strong>
+              <span style="font-size:11.5px;color:var(--text-3)">${esc(r.city)} · ${esc(r.channel)} · ${esc(T('colAge'))}: ${esc(fmtAgeDays(r.sender_account_age_days))}</span>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              <select class="select" style="min-height:30px;padding:3px 7px;font-size:11.5px" data-set-status="${esc(r.transaction_id)}">
+                ${['new','in_review','flagged','cleared'].map(k => `<option value="${k}" ${stKey===k?'selected':''}>${esc(statusLabel(k))}</option>`).join('')}
+              </select>
+              <button type="button" class="btn btn-xs" data-open-acc="${esc(r.sender_account)}">${esc(T('dossierBtn'))}</button>
+            </div>
+          </div>
+          <div class="rule-chips">${chips || `<span class="pill pill-low">${esc(T('noRules'))}</span>`}${r.capped ? `<span class="pill pill-purple">${esc(T('capTag'))}</span>` : ''}</div>
+        </div>`;
+      }).join('') || `<div style="padding:18px;text-align:center;color:var(--text-3)">${esc(T('noRows'))}</div>`;
+
+      document.getElementById('btnMoreRisks').style.display = list.length > state.riskLimit ? 'inline-flex' : 'none';
+    }
+
+    function renderGraphControls() {
+      const sel = document.getElementById('graphSelect'), prev = sel.value, opts = [];
+      state.chains.forEach((c, idx) => opts.push(`<option value="chain:${idx}">${c.id} (${c.steps.length} · ${c.durMin} ${T('minWord')}${c.hasAtmCashout ? ' · ATM' : ''})</option>`));
+      state.hubs.slice(0, 10).forEach(h => opts.push(`<option value="acc:${esc(h.id)}">Hub ${esc(h.id)} (${h.unique})</option>`));
+      if (!opts.length) opts.push(`<option value="">${esc(T('noChains'))}</option>`);
+      sel.innerHTML = opts.join('');
+      if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+    }
+
+    function renderGraph() {
+      const box = document.getElementById('graphContainer'), val = document.getElementById('graphSelect').value, pill = document.getElementById('graphInfoPill');
+      if (state.gMode === 'chain') {
+        const ch = state.chains[val.startsWith('chain:') ? Number(val.split(':')[1]) : 0];
+        if (!ch) { box.innerHTML = `<div style="padding:20px;color:var(--text-3)">${esc(T('noChains'))}</div>`; return; }
+        const nodes = [ch.steps[0].sender_account, ...ch.steps.map(s => s.receiver_account)];
+        const showSteps = state.cinemaTimer ? Math.max(1, state.cinemaStep) : ch.steps.length;
+        const W = Math.max(660, nodes.length * 165), H = 220;
+        pill.textContent = `${ch.id} · ${ch.durMin} ${T('minWord')} · ${fmtNum(ch.startAmt)} → ${fmtNum(ch.endAmt)} ₸`;
+        let eSvg = '', nSvg = '';
+        for (let i = 0; i < ch.steps.length; i++) {
+          const st = ch.steps[i], x1 = 75 + i * 160, x2 = 75 + (i + 1) * 160, op = i < showSteps ? 1 : 0.18, isAtm = st.channel === 'atm';
+          eSvg += `<g opacity="${op}"><line x1="${x1+46}" y1="108" x2="${x2-52}" y2="108" stroke="${isAtm ? 'var(--danger)' : 'var(--accent)'}" stroke-width="3" marker-end="url(#arr)"/><text x="${(x1+x2)/2}" y="94" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">${fmtNum(st.amount)} ₸</text><text x="${(x1+x2)/2}" y="128" text-anchor="middle" fill="${isAtm ? 'var(--danger)' : 'var(--text-3)'}" font-size="10">${esc(st.channel.toUpperCase())} · ${esc(st.city)}</text></g>`;
+        }
+        nodes.forEach((acc, i) => {
+          const x = 75 + i * 160, isLastAtm = i === nodes.length - 1 && ch.hasAtmCashout;
+          nSvg += `<g style="cursor:pointer" data-open-acc="${esc(acc)}"><rect x="${x-46}" y="82" width="92" height="52" rx="10" fill="var(--card-2)" stroke="${isLastAtm ? 'var(--danger)' : 'var(--border-hi)'}" stroke-width="2"/><text x="${x}" y="106" text-anchor="middle" fill="var(--text)" font-size="11.5" font-weight="700" font-family="monospace">${esc(acc)}</text><text x="${x}" y="123" text-anchor="middle" fill="${isLastAtm ? 'var(--danger)' : 'var(--text-3)'}" font-size="9.5">${isLastAtm ? 'ATM' : '#' + i}</text></g>`;
+        });
+        box.innerHTML = `<svg id="activeGraphSvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/></marker></defs>${eSvg}${nSvg}</svg>`;
+      } else if (state.gMode === 'net') {
+        const focus = val.startsWith('acc:') ? val.slice(4) : (state.hubs[0]?.id || state.scored[0]?.sender_account);
+        const rel = state.scored.filter(r => r.sender_account === focus || r.receiver_account === focus).slice(0, 14);
+        const peers = [...new Set(rel.map(r => r.sender_account === focus ? r.receiver_account : r.sender_account))];
+        pill.textContent = `${focus} · ${peers.length}`;
+        const cx = 340, cy = 150, R = 112;
+        let svg = `<circle cx="${cx}" cy="${cy}" r="34" fill="var(--accent-bg)" stroke="var(--accent)" stroke-width="2.5" style="cursor:pointer" data-open-acc="${esc(focus)}"/><text x="${cx}" y="${cy+4}" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="800" font-family="monospace">${esc(focus)}</text>`;
+        peers.forEach((p, i) => {
+          const ang = (2 * Math.PI * i) / Math.max(1, peers.length), x = cx + Math.cos(ang) * R, y = cy + Math.sin(ang) * R;
+          svg = `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--border-hi)" stroke-width="1.6"/>` + svg +
+            `<g style="cursor:pointer" data-open-acc="${esc(p)}"><rect x="${x-36}" y="${y-14}" width="72" height="28" rx="7" fill="var(--card-2)" stroke="var(--border)"/><text x="${x}" y="${y+4}" text-anchor="middle" fill="var(--text)" font-size="10" font-family="monospace">${esc(p)}</text></g>`;
+        });
+        box.innerHTML = `<svg id="activeGraphSvg" viewBox="0 0 680 300" width="100%">${svg}</svg>`;
+      } else {
+        const groups = state.chains.map(c => ({ title: c.id, accs: [...new Set(c.steps.flatMap(s => [s.sender_account, s.receiver_account]))], amt: c.startAmt }));
+        pill.textContent = `${T('gModeComm')}: ${groups.length}`;
+        const W = Math.max(660, groups.length * 185);
+        box.innerHTML = `<svg id="activeGraphSvg" viewBox="0 0 ${W} 210" width="${W}" height="210">${groups.map((g, i) => {
+          const x = 18 + i * 175;
+          return `<rect x="${x}" y="18" width="160" height="170" rx="12" fill="var(--card-2)" stroke="var(--purple)" stroke-width="1.5"/><text x="${x+12}" y="40" fill="var(--purple)" font-size="12" font-weight="800">${esc(g.title)}</text><text x="${x+12}" y="58" fill="var(--text-3)" font-size="10.5">${g.accs.length} · ${fmtNum(g.amt)} ₸</text>${g.accs.slice(0, 5).map((a, j) => `<text x="${x+12}" y="${82 + j*18}" fill="var(--text)" font-size="10.5" font-family="monospace" style="cursor:pointer" data-open-acc="${esc(a)}">• ${esc(a)}</text>`).join('')}`;
+        }).join('')}</svg>`;
+      }
+    }
+
+    function renderLinksTab() {
+      document.getElementById('chainsCountPill').textContent = state.chains.length;
+      document.getElementById('chainsList').innerHTML = state.chains.map((c, idx) => `
+        <div class="risk-item">
+          <div class="risk-top">
+            <strong>${esc(c.id)} · ${esc(c.type === 'cycle' ? T('cycleLbl') : T('chainLbl'))}</strong>
+            <div style="display:flex;gap:6px">
+              ${c.hasAtmCashout ? `<span class="pill pill-high">${esc(T('atmCashout'))}</span>` : `<span class="pill pill-info">${esc(T('noAtmEnd'))}</span>`}
+              <button type="button" class="btn btn-xs btn-primary" data-show-chain="${idx}">${esc(T('onGraphBtn'))}</button>
+            </div>
+          </div>
+          <div class="mono" style="font-size:11.5px;color:var(--text-2)">${esc(c.steps[0].sender_account)} → ${c.steps.map(s => esc(s.receiver_account)).join(' → ')}</div>
+          <div style="font-size:12px;color:var(--text-3)">${esc(T('stepsWord'))}: ${c.steps.length} · ${c.durMin} ${esc(T('minWord'))} · ${fmtNum(c.startAmt)} → ${fmtNum(c.endAmt)} ₸</div>
+        </div>`).join('') || `<div style="color:var(--text-3)">${esc(T('noChains'))}</div>`;
+
+      document.getElementById('hubsList').innerHTML = state.hubs.map(h => `
+        <div class="risk-item">
+          <div class="risk-top">
+            <div><button type="button" class="link-btn" data-open-acc="${esc(h.id)}">${esc(h.id)}</button><span class="pill pill-med" style="margin-left:6px">${esc(T(h.roleKey))}</span></div>
+            <button type="button" class="btn btn-xs" data-show-hub="${esc(h.id)}">${esc(T('netBtn'))}</button>
+          </div>
+          <div style="font-size:12px;color:var(--text-2)">${esc(T('uniqWord'))}: <strong>${h.unique}</strong> · ${esc(T('volWord'))}: <strong>${fmtNum(h.sum)} ₸</strong> · ${esc(T('maxRiskWord'))}: <strong>${h.maxScore}</strong></div>
+        </div>`).join('') || `<div style="color:var(--text-3)">${esc(T('noHubs'))}</div>`;
+    }
+
+    function buildDemoCrypto() {
+      const out = [];
+      state.scored.filter(r => r.score >= 55).slice(0, 12).forEach((r, i) => {
+        out.push({ wallet_address: '0x' + sha256(r.receiver_account + i).slice(0, 14), linked_hint_city: r.city, amount_kzt_equiv: Math.round(r.amount * (0.97 + (i % 4) * 0.01)), timestamp: new Date(r._ms + (12 + i * 3) * 60000).toISOString().replace('T', ' ').slice(0, 19), _ms: r._ms + (12 + i * 3) * 60000 });
+      });
+      while (out.length < 25) {
+        const i = out.length;
+        out.push({ wallet_address: '0x' + sha256('bg' + i).slice(0, 14), linked_hint_city: KZ_CITIES[i % KZ_CITIES.length].name, amount_kzt_equiv: 45000 + i * 19000, timestamp: '2026-11-15 12:00:00', _ms: Date.parse('2026-11-15T12:00:00') });
+      }
+      return out;
+    }
+    function matchCrypto() {
+      const m = [];
+      state.cryptoRows.forEach(c => {
+        const hit = state.scored.find(r => r.city === c.linked_hint_city && Math.abs(r._ms - c._ms) <= 120 * 60000 && Math.abs(r.amount - c.amount_kzt_equiv) / Math.max(1, r.amount) <= 0.08);
+        if (hit) m.push({ fiat: hit, crypto: c, deltaMin: Math.round(Math.abs(c._ms - hit._ms) / 60000) });
+      });
+      state.cryptoMatches = m;
+    }
+    function renderCryptoTab() {
+      document.getElementById('cryptoSummary').textContent = state.cryptoRows.length
+        ? `${state.cryptoRows.length} · ${T('crMatch')}: ${state.cryptoMatches.length}`
+        : `${T('loadDemoCrypto')} / ${T('pickCrypto')}`;
+      document.getElementById('cryptoTbody').innerHTML = state.cryptoMatches.map(m => `<tr>
+        <td><button type="button" class="link-btn" data-open-tx="${esc(m.fiat.transaction_id)}">${esc(m.fiat.transaction_id)}</button></td>
+        <td><button type="button" class="link-btn" data-open-acc="${esc(m.fiat.receiver_account)}">${esc(m.fiat.receiver_account)}</button></td>
+        <td>${esc(m.fiat.city)}</td><td class="mono">${fmtNum(m.fiat.amount)} ₸</td><td class="mono">${esc(m.crypto.wallet_address)}</td>
+        <td class="mono">${fmtNum(m.crypto.amount_kzt_equiv)} ₸</td><td>${m.deltaMin} ${esc(T('minWord'))}</td>
+        <td><span class="pill pill-high">${esc(T('matchHigh'))}</span></td></tr>`).join('') || `<tr><td colspan="8" style="text-align:center;color:var(--text-3)">${esc(T('noMatches'))}</td></tr>`;
+    }
+
+    function renderCalibTab() {
+      document.getElementById('thrSlider').value = state.threshold;
+      document.getElementById('thrValLabel').textContent = state.threshold;
+      document.getElementById('weightsList').innerHTML = DEFAULT_RULES.map(r => `
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="flex:1;font-size:12px">${esc(ruleName(r.id))} ${r.behavior ? '' : `<span class="pill pill-purple">${esc(T('staticTag'))}</span>`}</div>
+          <input type="range" min="0" max="50" value="${state.weights[r.id]}" data-rule-w="${r.id}" style="width:120px" />
+          <span class="mono" style="width:28px;text-align:right;font-weight:700">${state.weights[r.id]}</span>
+        </div>`).join('');
+
+      const box = document.getElementById('metricsBox');
+      if (!state.hasLabel) {
+        box.innerHTML = `<div class="kpi"><div class="kpi-label">N/A</div><div class="kpi-hint">CSV has no label column (is_suspicious / label). ${T('kpiHigh')} ${state.threshold}: ${state.scored.filter(r => r.score >= state.threshold).length}.</div></div>`;
+        return;
+      }
+      let tp = 0, fp = 0, fn = 0, tn = 0;
+      state.scored.forEach(r => { const p = r.score >= state.threshold ? 1 : 0, a = r._label ? 1 : 0; if (p && a) tp++; else if (p && !a) fp++; else if (!p && a) fn++; else tn++; });
+      const prec = tp + fp ? (tp / (tp + fp)) * 100 : 0, rec = tp + fn ? (tp / (tp + fn)) * 100 : 0, f1 = prec + rec ? (2 * prec * rec) / (prec + rec) : 0;
+      box.innerHTML = `
+        <div class="grid-3" style="margin-bottom:10px">
+          <div class="kpi"><div class="kpi-label">Precision</div><div class="kpi-val">${prec.toFixed(1)}%</div></div>
+          <div class="kpi"><div class="kpi-label">Recall</div><div class="kpi-val">${rec.toFixed(1)}%</div></div>
+          <div class="kpi"><div class="kpi-label">F1</div><div class="kpi-val">${f1.toFixed(1)}%</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="kpi"><div class="kpi-label">TP</div><div class="kpi-val" style="color:var(--ok)">${tp}</div></div>
+          <div class="kpi"><div class="kpi-label">FP</div><div class="kpi-val" style="color:var(--warn)">${fp}</div></div>
+          <div class="kpi"><div class="kpi-label">FN</div><div class="kpi-val" style="color:var(--danger)">${fn}</div></div>
+          <div class="kpi"><div class="kpi-label">TN</div><div class="kpi-val">${tn}</div></div>
+        </div>`;
+    }
+
+    function renderAuditTab() {
+      const v = verifyVault();
+      document.getElementById('vaultBox').innerHTML = `
+        <div class="kpi"><div class="kpi-label">SHA-256</div><div class="kpi-val" style="color:${v.ok ? 'var(--ok)' : 'var(--danger)'}">${esc(v.ok ? T('vaultOk') : T('vaultBad'))}</div></div>
+        <div class="mono" style="font-size:11px;word-break:break-all;color:var(--text-2)">${esc(T('shaRef'))} ${esc(state.vault.frozenHash)}</div>
+        <div class="mono" style="font-size:11px;word-break:break-all;color:var(--text-2)">${esc(T('shaCur'))} ${esc(v.cur)}</div>`;
+      document.getElementById('auditCountPill').textContent = state.vault.log.length;
+      document.getElementById('auditTbody').innerHTML = state.vault.log.slice().reverse().map(l => `<tr>
+        <td class="mono">${esc(l.ts)}</td><td>${esc(l.msg)}</td><td class="mono" style="color:var(--text-3)">${esc(l.hash.slice(0, 16))}…</td></tr>`).join('');
+    }
+
+    /* =====================================================================
+       7. MODALS
+       ===================================================================== */
+    function openModal(title, html) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = html;
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+    function closeModal() { document.getElementById('modalBackdrop').classList.remove('open'); }
+
+    function openTxModal(txId) {
+      const r = state.scored.find(x => x.transaction_id === txId); if (!r) return;
+      const rulesHtml = r.rules.map(rid => `<li><strong>${esc(ruleName(rid))}</strong> (+${state.weights[rid]})</li>`).join('') || `<li>${esc(T('noRules'))}</li>`;
+      openModal(r.transaction_id, `
+        <div class="grid-2" style="margin-bottom:10px">
+          <div class="kpi"><div class="kpi-label">${esc(T('colSender'))} → ${esc(T('colReceiver'))}</div><div class="mono" style="font-weight:700">${esc(r.sender_account)} → ${esc(r.receiver_account)}</div></div>
+          <div class="kpi"><div class="kpi-label">${esc(T('colAmount'))} · ${esc(T('colRisk'))}</div><div class="kpi-val">${fmtNum(r.amount)} ₸ · <span style="color:var(--danger)">${r.score}</span></div></div>
+        </div>
+        <p>${esc(r.timestamp)} · ${esc(r.city)} · ${esc(r.channel)} · ${esc(T('colAge'))}: ${esc(fmtAgeDays(r.sender_account_age_days))}</p>
+        <ul style="margin-top:0">${rulesHtml}</ul>
+        ${r.capped ? `<p style="color:var(--purple)">${esc(T('capTag'))}</p>` : ''}
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button type="button" class="btn btn-primary btn-xs" data-open-acc="${esc(r.sender_account)}">${esc(T('colSender'))}</button>
+          <button type="button" class="btn btn-xs" data-open-acc="${esc(r.receiver_account)}">${esc(T('colReceiver'))}</button>
+        </div>`);
+    }
+
+    function openAccModal(accId) {
+      const a = state.accounts[accId]; if (!a) return;
+      state.selectedAcc = accId;
+      const txs = state.scored.filter(r => r.sender_account === accId || r.receiver_account === accId).slice(0, 12);
+      openModal(`${T('dossierBtn')}: ${accId}`, `
+        <div class="grid-3" style="margin-bottom:10px">
+          <div class="kpi"><div class="kpi-label">IN</div><div class="kpi-val">${fmtNum(a.sumIn)} ₸</div><div class="kpi-hint">${a.inC} / ${a.inS.size}</div></div>
+          <div class="kpi"><div class="kpi-label">OUT</div><div class="kpi-val">${fmtNum(a.sumOut)} ₸</div><div class="kpi-hint">${a.outC} / ${a.outR.size}</div></div>
+          <div class="kpi"><div class="kpi-label">${esc(T('maxRiskWord'))}</div><div class="kpi-val">${a.maxScore}</div><div class="kpi-hint">${a.age != null ? fmtAgeDays(a.age) : '—'}</div></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          <button type="button" class="btn btn-xs btn-primary" id="btnDosPrint">${esc(T('printPdf'))}</button>
+          <button type="button" class="btn btn-xs" id="btnDosCsv">CSV</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>ID</th><th>${esc(T('colTime'))}</th><th>→</th><th>${esc(T('colAmount'))}</th><th>${esc(T('colRisk'))}</th></tr></thead><tbody>
+          ${txs.map(t => `<tr><td class="mono">${esc(t.transaction_id)}</td><td class="mono">${esc(t.timestamp)}</td><td class="mono">${esc(t.sender_account)}→${esc(t.receiver_account)}</td><td class="mono">${fmtNum(t.amount)} ₸</td><td>${t.score}</td></tr>`).join('')}
+        </tbody></table></div>`);
+    }
+
+    /* =====================================================================
+       8. FULL 6-LANGUAGE SCREEN-AWARE AI ASSISTANT (LOCAL + GEMINI API)
+       ===================================================================== */
+    function getScreenSnapshot() {
+      const high = state.scored.filter(r => r.score >= state.threshold);
+      const top3 = high.slice().sort((a, b) => b.score - a.score).slice(0, 3);
+      return {
+        activeTab: state.tab, lang: state.lang, file: state.sourceName,
+        totalOps: state.scored.length, highRiskOps: high.length, threshold: state.threshold,
+        chainsCount: state.chains.length, hubsCount: state.hubs.length, cryptoMatches: state.cryptoMatches.length,
+        integrityOk: verifyVault().ok,
+        top3: top3.map(t => ({ id: t.transaction_id, sender: t.sender_account, receiver: t.receiver_account, amount: t.amount, score: t.score, city: t.city, channel: t.channel, ageDays: t.sender_account_age_days, rules: t.rules })),
+        chains: state.chains.slice(0, 4).map(c => ({ id: c.id, type: c.type, steps: c.steps.length, durMin: c.durMin, startAmt: c.startAmt, endAmt: c.endAmt, atm: c.hasAtmCashout, path: [c.steps[0].sender_account, ...c.steps.map(s => s.receiver_account)].join(' -> ') })),
+        hubs: state.hubs.slice(0, 5)
+      };
+    }
+
+    function updateAiContext() {
+      const tabMap = { data: T('tabData'), risks: T('tabRisks'), graph: T('tabGraph'), links: T('tabLinks'), crypto: T('tabCrypto'), calib: T('tabCalib'), audit: T('tabAudit'), export: T('tabExport') };
+      document.getElementById('aiCtxLabel').textContent = `${tabMap[state.tab] || state.tab} · ${state.scored.length}`;
+      document.getElementById('aiModePill').textContent = safeStore.get('trace_gemini_key', '') ? T('aiGeminiMode') : T('aiLocalMode');
+      document.getElementById('aiChips').innerHTML = [
+        [T('chipSee'), T('qSee')], [T('chipStart'), T('qStart')], [T('chipAtm'), T('qAtm')], [T('chipChains'), T('qChains')]
+      ].map(([lbl, q]) => `<button type="button" class="btn btn-xs" data-q="${esc(q)}">${esc(lbl)}</button>`).join('');
+    }
+
+    function localAiAnswer(question) {
+      const q = String(question || '').trim().toLowerCase(), s = getScreenSnapshot(), l = state.lang;
+      const tabName = { data: T('tabData'), risks: T('tabRisks'), graph: T('tabGraph'), links: T('tabLinks'), crypto: T('tabCrypto'), calib: T('tabCalib'), audit: T('tabAudit'), export: T('tabExport') }[s.activeTab] || s.activeTab;
+
+      // 1. Specific transaction ID
+      const txM = q.match(/t\d{4,7}/i);
+      if (txM) {
+        const r = state.scored.find(x => x.transaction_id.toLowerCase() === txM[0].toLowerCase());
+        if (!r) return `${txM[0].toUpperCase()} — 404 (${s.file})`;
+        const rList = r.rules.map(ruleName).join(', ') || T('noRules');
+        return `${r.transaction_id}\n• ${r.sender_account} → ${r.receiver_account}\n• ${fmtNum(r.amount)} ₸ (${r.channel}, ${r.city})\n• ${T('colAge')}: ${fmtAgeDays(r.sender_account_age_days)}\n• ${T('colRisk')}: ${r.score}/100${r.capped ? ` (${T('capTag')})` : ''}\n• ${rList}`;
+      }
+
+      // 2. Specific account ID
+      const accM = q.match(/acc\d{3,6}/i);
+      if (accM) {
+        const a = state.accounts[accM[0].toUpperCase()];
+        if (!a) return `${accM[0].toUpperCase()} — 404 (${s.file})`;
+        return `${a.id}\n• IN: ${a.inC} (${fmtNum(a.sumIn)} ₸, ${a.inS.size})\n• OUT: ${a.outC} (${fmtNum(a.sumOut)} ₸, ${a.outR.size})\n• ${T('colAge')}: ${a.age != null ? fmtAgeDays(a.age) : '—'}\n• ${T('maxRiskWord')}: ${a.maxScore}/100`;
+      }
+
+      // 3. Transfer -> ATM cash-out question (in all 6 languages)
+      if (/(снял|обнал|банкомат|atm|другому|наличн|cash|withdr|шеш|қолма|現金|出金|取现|retir|efectiv)/i.test(q)) {
+        const atmCh = s.chains.filter(c => c.atm).map(c => `• ${c.id}: ${c.path} (${fmtNum(c.startAmt)} → ${fmtNum(c.endAmt)} ₸, ${c.durMin} ${T('minWord')}, ATM)`).join('\n') || '• —';
+        const templates = {
+          ru: `Как TRACE Lite выявляет схему «перевёл другому → тот снял наличные»:\n1. Если снятие видно в выписке (канал ATM), система связывает быстрый транзит и смену канала на ATM:\n${atmCh}\n2. Если снятие произошло в другом банке вне файла, система не выдумывает скрытые данные — подсвечивает подозрительный вход и оставляет решение специалисту.`,
+          kk: `«Басқа адамға аударды → ол қолма-қол шешті» схемасын анықтау:\n1. Егер үзіндіде ATM арнасы көрінсе, жүйе жылдам транзитті және ATM-ге ауысуды тізбектейді:\n${atmCh}\n2. Егер шешу басқа банкте болса, жүйе дерек ойлап таппайды — күдікті кірісті белгілеп, шешімді талдаушыға қалдырады.`,
+          en: `How TRACE Lite detects "transferred to someone else → cash-out":\n1. When cash-out appears in the file (ATM channel), rapid transit + channel switch to ATM is linked:\n${atmCh}\n2. If cash was withdrawn at another bank outside this CSV, the system never fabricates data — it flags the suspicious inflow for human review.`,
+          ja: `「他者へ送金→現金引き出し」の検知方法：\n1. ファイル内にATM出金がある場合、短時間通過とATM切替を連鎖として検出します：\n${atmCh}\n2. 他行での出金などデータ外の事象は推測せず、不審な着金を担当者確認用として提示します。`,
+          zh: `关于“转给他人→取现”的识别方式：\n1. 若账单内出现 ATM 取现，系统会串联快进快出与渠道切换：\n${atmCh}\n2. 若在他行取现（超出本文件范围），系统不会臆测，而是高亮可疑入账交由人工复核。`,
+          es: `Cómo detecta TRACE Lite «transfirió a otra persona → retiro en efectivo»:\n1. Si el retiro figura en el archivo (canal ATM), se vincula el tránsito rápido y el cambio a ATM:\n${atmCh}\n2. Si ocurrió en otro banco fuera del CSV, no se inventan datos: se marca la entrada sospechosa para el analista.`
+        };
+        return templates[l] || templates.ru;
+      }
+
+      // 4. Chains & Hubs
+      if (/(цепоч|цикл|хаб|связ|chain|hub|тізбек|байланыс|連鎖|ハブ|链路|枢纽|caden)/i.test(q)) {
+        const cTxt = s.chains.map(c => `• ${c.id}: ${c.path} (${c.steps}, ${c.durMin} ${T('minWord')})`).join('\n') || `• ${T('noChains')}`;
+        const hTxt = s.hubs.map(h => `• ${h.id} — ${T(h.roleKey)} (${h.unique}, ${fmtNum(h.sum)} ₸)`).join('\n') || `• ${T('noHubs')}`;
+        return `${T('chainsTitle')} (${s.chainsCount}):\n${cTxt}\n\n${T('hubsTitle')} (${s.hubsCount}, ≥${state.hubMin}):\n${hTxt}`;
+      }
+
+      // 5. Integrity / SHA-256
+      if (/(sha|целост|подмен|аудит|integrity|tamper|тұтаст|алмаст|改ざん|篡改|integridad)/i.test(q)) {
+        return `SHA-256: ${s.integrityOk ? T('vaultOk') : T('vaultBad')}\n${T('auditLogTitle')}: ${state.vault.log.length}`;
+      }
+
+      // 6. Default screen-aware summary strictly in the chosen language
+      const topTxt = s.top3.map(t => `• ${t.id}: ${t.sender} → ${t.receiver}, ${fmtNum(t.amount)} ₸ (${T('colRisk')} ${t.score}, ${t.city}, ${fmtAgeDays(t.ageDays)})`).join('\n') || '• —';
+      const intro = {
+        ru: `Сейчас открыт экран «${tabName}» (${s.file}): всего ${s.totalOps} операций, с риском ≥ ${s.threshold} — ${s.highRiskOps}, цепочек — ${s.chainsCount}, хабов — ${s.hubsCount}.\n\nС чего начать (Топ-3):\n${topTxt}`,
+        kk: `Қазір «${tabName}» экраны ашық (${s.file}): барлығы ${s.totalOps} операция, тәуекел ≥ ${s.threshold} — ${s.highRiskOps}, тізбек — ${s.chainsCount}, хаб — ${s.hubsCount}.\n\nАлдымен тексеріңіз (Топ-3):\n${topTxt}`,
+        en: `Active screen: "${tabName}" (${s.file}) — ${s.totalOps} total ops, ${s.highRiskOps} at risk ≥ ${s.threshold}, ${s.chainsCount} chains, ${s.hubsCount} hubs.\n\nTop 3 to inspect first:\n${topTxt}`,
+        ja: `現在の画面：「${tabName}」（${s.file}）— 全${s.totalOps}件、リスク≥${s.threshold}は${s.highRiskOps}件、連鎖${s.chainsCount}件、ハブ${s.hubsCount}件。\n\n優先確認トップ3：\n${topTxt}`,
+        zh: `当前屏幕：「${tabName}」（${s.file}）— 共 ${s.totalOps} 笔交易，高风险 (≥${s.threshold}) ${s.highRiskOps} 笔，链路 ${s.chainsCount} 条，枢纽 ${s.hubsCount} 个。\n\n优先复核前 3 笔：\n${topTxt}`,
+        es: `Pantalla activa: «${tabName}» (${s.file}) — ${s.totalOps} ops totales, ${s.highRiskOps} con riesgo ≥ ${s.threshold}, ${s.chainsCount} cadenas, ${s.hubsCount} hubs.\n\nTop 3 para revisar primero:\n${topTxt}`
+      };
+      return intro[l] || intro.ru;
+    }
+
+    async function askAi(question) {
+      const q = String(question || '').trim(); if (!q) return;
+      addMsg('user', q);
+      const apiKey = safeStore.get('trace_gemini_key', '').trim();
+      if (!apiKey) { addMsg('bot', localAiAnswer(q), T('aiDraftLocal')); return; }
+      const typing = addMsg('bot', T('aiThinking'), 'Gemini API');
+      try {
+        const snap = getScreenSnapshot();
+        const sysPrompt = `You are the built-in AI assistant of TRACE Lite financial monitoring terminal. You MUST answer STRICTLY in ${LANG_NAMES[state.lang]} (language code: ${state.lang}). Never accuse anyone; give objective analyst recommendations only. Base your answer on this live JSON screen snapshot:\n${JSON.stringify(snap)}`;
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: sysPrompt }] }, contents: [{ role: 'user', parts: [{ text: q }] }] })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('Empty');
+        typing.querySelector('.msg-body').textContent = text;
+      } catch {
+        typing.querySelector('.msg-meta').textContent = T('aiDraftLocal');
+        typing.querySelector('.msg-body').textContent = localAiAnswer(q);
+      }
+    }
+
+    function addMsg(who, text, meta = '') {
+      const box = document.getElementById('aiMsgs'), div = document.createElement('div');
+      div.className = 'msg ' + (who === 'user' ? 'msg-user' : 'msg-bot');
+      div.innerHTML = (meta ? `<div class="msg-meta">${esc(meta)}</div>` : '') + `<div class="msg-body">${esc(text)}</div>`;
+      box.appendChild(div); box.scrollTop = box.scrollHeight;
+      return div;
+    }
+
+    /* =====================================================================
+       9. SMART CITY, THEME, LANGUAGE SWITCHER & EVENT WIRING
+       ===================================================================== */
+    function bindSmartCity(inpId, ddId, clrId, onChange) {
+      const inp = document.getElementById(inpId), dd = document.getElementById(ddId), clr = document.getElementById(clrId);
+      const showDd = () => {
+        const v = inp.value.trim().toLowerCase(); clr.classList.toggle('show', !!v);
+        const hits = KZ_CITIES.filter(c => !v || c.name.toLowerCase().includes(v) || c.aliases.some(a => a.includes(v)));
+        dd.innerHTML = hits.slice(0, 8).map(c => `<button type="button" class="city-opt" data-city="${esc(c.name)}"><span>${esc(c.name)}</span></button>`).join('');
+        dd.classList.toggle('open', hits.length > 0);
+      };
+      inp.addEventListener('focus', showDd);
+      inp.addEventListener('input', () => { showDd(); onChange(); });
+      clr.addEventListener('click', () => { inp.value = ''; clr.classList.remove('show'); dd.classList.remove('open'); onChange(); });
+      dd.addEventListener('click', e => { const b = e.target.closest('[data-city]'); if (!b) return; inp.value = b.getAttribute('data-city'); clr.classList.add('show'); dd.classList.remove('open'); onChange(); });
+      document.addEventListener('click', e => { if (!inp.parentElement.contains(e.target)) dd.classList.remove('open'); });
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.getElementById('iconMoon').style.display = state.theme === 'dark' ? 'block' : 'none';
+      document.getElementById('iconSun').style.display = state.theme === 'light' ? 'block' : 'none';
+      safeStore.set('trace_theme', state.theme);
+    }
+
+    function applyLang() {
+      document.documentElement.lang = state.lang;
+      document.getElementById('langFlagNow').innerHTML = FLAGS[state.lang];
+      document.getElementById('langCodeNow').textContent = state.lang.toUpperCase();
+      document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = T(el.getAttribute('data-i18n')); });
+      document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = T(el.getAttribute('data-i18n-ph')); });
+      document.getElementById('langDd').innerHTML = Object.keys(LANG_NAMES).map(code =>
+        `<button type="button" class="lang-opt ${code === state.lang ? 'active' : ''}" data-set-lang="${code}">${FLAGS[code]} <span>${LANG_NAMES[code]}</span></button>`
+      ).join('');
+      safeStore.set('trace_lang', state.lang);
+      if (state.scored.length) {
+        renderAll();
+        // Refresh AI drawer greeting in the newly selected language if chat is open or already started
+        const msgs = document.getElementById('aiMsgs');
+        if (msgs && msgs.children.length) {
+          addMsg('bot', localAiAnswer(T('qSee')), T('aiDraftLocal'));
+        }
+      }
+    }
+
+    function switchTab(tabId) {
+      state.tab = tabId;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tabId));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabId));
+      updateAiContext();
+    }
+
+    function loadDataset(rows, name, hasLabel, audit) {
+      state.rawRows = rows; state.sourceName = name; state.hasLabel = hasLabel;
+      state.auditInfo = audit || { issues: [], dupes: 0, empty: 0, neg: 0, formulas: 0, selfTx: 0 };
+      state.statuses = {}; state.dataPage = 1;
+      document.getElementById('datasetSourceTag').textContent = `${name} (${rows.length})`;
+      initVault(); renderAll();
+    }
+
+    function wire() {
+      document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.getAttribute('data-tab'))));
+      document.getElementById('btnTheme').addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyTheme(); });
+
+      const langDd = document.getElementById('langDd');
+      document.getElementById('btnLang').addEventListener('click', e => { e.stopPropagation(); langDd.classList.toggle('open'); });
+      langDd.addEventListener('click', e => {
+        const b = e.target.closest('[data-set-lang]'); if (!b) return;
+        state.lang = b.getAttribute('data-set-lang'); langDd.classList.remove('open'); applyLang();
+      });
+      document.addEventListener('click', e => { if (!e.target.closest('.lang-wrap')) langDd.classList.remove('open'); });
+
+      // Tamper Overlay close & restore
+      document.getElementById('btnCloseTamperTop').addEventListener('click', hideTamperOverlay);
+      document.getElementById('btnRestoreTamper').addEventListener('click', () => {
+        state.vault.tampered = false; logEvent('Integrity restored'); hideTamperOverlay(); renderAuditTab();
+      });
+
+      // CSV Upload
+      const csvInp = document.getElementById('csvInput');
+      const handleFile = f => {
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => { try { const p = parseCsv(rd.result); loadDataset(p.rows, f.name, p.hasLabel, p.audit); toast('✓ ' + f.name); } catch (err) { toast('CSV: ' + err.message); } };
+        rd.readAsText(f, 'UTF-8');
+      };
+      document.getElementById('btnPickCsv').addEventListener('click', e => { e.stopPropagation(); csvInp.click(); });
+      csvInp.addEventListener('change', e => { handleFile(e.target.files?.[0]); e.target.value = ''; });
+      const dz = document.getElementById('dropzone');
+      dz.addEventListener('click', e => { if (!e.target.closest('button')) csvInp.click(); });
+      dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+      dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); handleFile(e.dataTransfer.files?.[0]); });
+      document.getElementById('btnLoadDemo').addEventListener('click', e => { e.stopPropagation(); loadDataset(buildDemoRows(), 'demo_1000.csv', true); toast('✓ Demo 1000'); });
+
+      // Filters
+      document.getElementById('searchData').addEventListener('input', () => { state.dataPage = 1; renderDataTab(state.scored.filter(r => r.score >= state.threshold)); });
+      document.getElementById('channelData').addEventListener('change', () => { state.dataPage = 1; renderDataTab(state.scored.filter(r => r.score >= state.threshold)); });
+      document.getElementById('btnPrevPage').addEventListener('click', () => { if (state.dataPage > 1) { state.dataPage--; renderDataTab(state.scored.filter(r => r.score >= state.threshold)); } });
+      document.getElementById('btnNextPage').addEventListener('click', () => { state.dataPage++; renderDataTab(state.scored.filter(r => r.score >= state.threshold)); });
+      ['searchRisk','minScoreRisk','statusFilterRisk'].forEach(id => document.getElementById(id).addEventListener(id === 'searchRisk' ? 'input' : 'change', () => { state.riskLimit = 25; renderRisksTab(); }));
+      document.getElementById('btnMoreRisks').addEventListener('click', () => { state.riskLimit += 25; renderRisksTab(); });
+
+      // Graph
+      document.querySelectorAll('[data-gmode]').forEach(b => b.addEventListener('click', () => {
+        clearInterval(state.cinemaTimer); state.cinemaTimer = null; state.gMode = b.getAttribute('data-gmode');
+        document.querySelectorAll('[data-gmode]').forEach(x => x.classList.toggle('btn-primary', x === b)); renderGraph();
+      }));
+      document.getElementById('graphSelect').addEventListener('change', renderGraph);
+      document.getElementById('btnCinema').addEventListener('click', () => {
+        if (state.cinemaTimer) { clearInterval(state.cinemaTimer); state.cinemaTimer = null; renderGraph(); return; }
+        state.gMode = 'chain'; state.cinemaStep = 1; renderGraph();
+        state.cinemaTimer = setInterval(() => {
+          state.cinemaStep++;
+          const idx = Number((document.getElementById('graphSelect').value || 'chain:0').split(':')[1]) || 0;
+          if (state.cinemaStep > (state.chains[idx]?.steps.length || 1)) { clearInterval(state.cinemaTimer); state.cinemaTimer = null; }
+          renderGraph();
+        }, 900);
+      });
+      const exportSvg = () => { const s = document.getElementById('activeGraphSvg'); if (s) downloadFile('trace_graph.svg', resolveSvgVars(s), 'image/svg+xml;charset=utf-8'); };
+      document.getElementById('btnGraphSvg').addEventListener('click', exportSvg);
+      document.getElementById('btnGraphPng').addEventListener('click', () => {
+        const s = document.getElementById('activeGraphSvg'); if (!s) return;
+        const svgStr = resolveSvgVars(s), img = new Image();
+        img.onload = () => {
+          try {
+            const vb = (s.getAttribute('viewBox') || '').split(/\s+/).map(Number), c = document.createElement('canvas');
+            c.width = (vb[2] || 700) * 2; c.height = (vb[3] || 260) * 2;
+            const ctx = c.getContext('2d'); ctx.fillStyle = state.theme === 'dark' ? '#0D1322' : '#FFFFFF'; ctx.fillRect(0, 0, c.width, c.height);
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            c.toBlob(b => { if (!b) return exportSvg(); const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = 'trace_graph.png'; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(u); }, 1500); toast('✓ trace_graph.png'); }, 'image/png');
+          } catch { exportSvg(); }
+        };
+        img.onerror = exportSvg; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+      });
+
+      document.getElementById('hubMinInput').addEventListener('change', e => { state.hubMin = Number(e.target.value) || 5; renderAll(); });
+
+      // Crypto
+      document.getElementById('btnLoadDemoCrypto').addEventListener('click', () => { state.cryptoRows = buildDemoCrypto(); matchCrypto(); logEvent('Demo Crypto (25)'); renderAll(); toast('✓ 25'); });
+      const cryptoInp = document.getElementById('cryptoCsvInput');
+      document.getElementById('btnPickCrypto').addEventListener('click', () => cryptoInp.click());
+      cryptoInp.addEventListener('change', e => {
+        const f = e.target.files?.[0]; if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => {
+          try {
+            const lines = String(rd.result || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+            const sep = lines[0].includes(';') ? ';' : ',', hdr = lines[0].split(sep).map(h => h.trim().toLowerCase()), idx = k => hdr.indexOf(k);
+            state.cryptoRows = lines.slice(1).map((line, i) => {
+              const c = line.split(sep).map(x => x.trim().replace(/^"|"$/g, '')), ts = c[idx('timestamp')] || new Date().toISOString().replace('T', ' ').slice(0, 19);
+              return { wallet_address: c[idx('wallet_address')] || c[0] || ('0xW' + i), linked_hint_city: c[idx('linked_hint_city')] || c[idx('city')] || 'Алматы', amount_kzt_equiv: Number(c[idx('amount_kzt_equiv')] || c[idx('amount')] || 0) || 0, timestamp: ts, _ms: toMs(ts) };
+            }).filter(x => x.amount_kzt_equiv > 0);
+            matchCrypto(); logEvent(`Crypto CSV (${state.cryptoRows.length})`); renderAll(); toast('✓ ' + state.cryptoRows.length);
+          } catch (err) { toast(err.message); }
+        };
+        rd.readAsText(f, 'UTF-8'); e.target.value = '';
+      });
+
+      // Calibration & Audit
+      document.getElementById('thrSlider').addEventListener('input', e => { state.threshold = Number(e.target.value); renderAll(); });
+      document.getElementById('btnResetWeights').addEventListener('click', () => { DEFAULT_RULES.forEach(r => { state.weights[r.id] = r.w; }); state.threshold = 70; logEvent('Reset weights'); renderAll(); toast('✓ Reset'); });
+      document.getElementById('btnExplainMatrix').addEventListener('click', () => {
+        openModal(T('matrixTitle'), `<p><strong>TP</strong> — True Positive · <strong>FP</strong> — False Positive · <strong>FN</strong> — False Negative · <strong>TN</strong> — True Negative.</p><p><strong>Precision</strong> = TP / (TP + FP) · <strong>Recall</strong> = TP / (TP + FN).</p>`);
+      });
+      document.getElementById('btnVerifyVault').addEventListener('click', () => { const v = verifyVault(); renderAuditTab(); if (!v.ok) showTamperOverlay(); else toast('✓ SHA-256 OK'); });
+      document.getElementById('btnSimTamper').addEventListener('click', () => {
+        state.vault.tampered = !state.vault.tampered;
+        logEvent(state.vault.tampered ? 'Tamper test triggered' : 'Tamper test cleared');
+        renderAuditTab();
+        if (state.vault.tampered) showTamperOverlay();
+      });
+
+      // Export & Print
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        const onlyF = document.getElementById('expOnlyFlagged').checked, incSt = document.getElementById('expIncludeStatus').checked, incR = document.getElementById('expIncludeReasons').checked;
+        const rows = onlyF ? state.scored.filter(r => r.score >= state.threshold) : state.scored;
+        const hdr = ['transaction_id','risk_score','is_flagged']; if (incSt) hdr.push('analyst_status'); if (incR) hdr.push('reasons');
+        const lines = [hdr.join(',')];
+        rows.forEach(r => { const c = [r.transaction_id, r.score, r.score >= state.threshold ? 1 : 0]; if (incSt) c.push(state.statuses[r.transaction_id] || 'new'); if (incR) c.push('"' + r.rules.join('; ') + '"'); lines.push(c.join(',')); });
+        logEvent(`Export results.csv (${rows.length})`); downloadFile('results.csv', lines.join('\n'), 'text/csv;charset=utf-8');
+      });
+      document.getElementById('btnExportAudit').addEventListener('click', () => downloadFile('audit_log.json', JSON.stringify(state.vault, null, 2), 'application/json;charset=utf-8'));
+      document.getElementById('btnPrintReport').addEventListener('click', safePrint);
+
+      // AI Drawer
+      const openAi = () => {
+        updateAiContext();
+        const dr = document.getElementById('aiDrawer');
+        document.getElementById('aiBackdrop').classList.add('open'); dr.classList.add('open');
+        if (window.visualViewport) { dr.style.height = Math.round(window.visualViewport.height) + 'px'; dr.style.top = Math.round(window.visualViewport.offsetTop) + 'px'; }
+        if (!document.getElementById('aiMsgs').children.length) addMsg('bot', localAiAnswer(T('qSee')), T('aiDraftLocal'));
+      };
+      const closeAi = () => { const dr = document.getElementById('aiDrawer'); document.getElementById('aiBackdrop').classList.remove('open'); dr.classList.remove('open'); dr.style.height = ''; dr.style.top = ''; };
+      if (window.visualViewport) {
+        const sync = () => { const dr = document.getElementById('aiDrawer'); if (dr && dr.classList.contains('open')) { dr.style.height = Math.round(window.visualViewport.height) + 'px'; dr.style.top = Math.round(window.visualViewport.offsetTop) + 'px'; } };
+        window.visualViewport.addEventListener('resize', sync); window.visualViewport.addEventListener('scroll', sync);
+      }
+      document.getElementById('btnOpenAi').addEventListener('click', openAi);
+      document.getElementById('btnAskScreenData').addEventListener('click', e => { e.stopPropagation(); openAi(); });
+      document.getElementById('btnCloseAi').addEventListener('click', closeAi);
+      document.getElementById('aiBackdrop').addEventListener('click', closeAi);
+      document.getElementById('btnAiKey').addEventListener('click', () => { const p = document.getElementById('aiKeyPanel'); p.style.display = p.style.display === 'none' ? 'block' : 'none'; document.getElementById('aiKeyInput').value = safeStore.get('trace_gemini_key', ''); });
+      document.getElementById('btnSaveKey').addEventListener('click', () => { safeStore.set('trace_gemini_key', document.getElementById('aiKeyInput').value.trim()); document.getElementById('aiKeyPanel').style.display = 'none'; updateAiContext(); toast('✓ API Key'); });
+      const sendIn = () => { const inp = document.getElementById('aiInput'), q = inp.value.trim(); if (!q) return; inp.value = ''; askAi(q); };
+      document.getElementById('btnSendAi').addEventListener('click', sendIn);
+      document.getElementById('aiInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendIn(); } });
+      document.getElementById('aiChips').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) askAi(b.getAttribute('data-q')); });
+
+      // Delegated events
+      document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+      document.getElementById('modalBackdrop').addEventListener('click', e => { if (e.target.id === 'modalBackdrop') closeModal(); });
+      document.body.addEventListener('click', e => {
+        const tx = e.target.closest('[data-open-tx]'); if (tx) { openTxModal(tx.getAttribute('data-open-tx')); return; }
+        const acc = e.target.closest('[data-open-acc]'); if (acc) { openAccModal(acc.getAttribute('data-open-acc')); return; }
+        const hlp = e.target.closest('[data-help]'); if (hlp) { openModal(T('helpTitle'), `<p>${esc(helpText(hlp.getAttribute('data-help')))}</p>`); return; }
+        const shCh = e.target.closest('[data-show-chain]'); if (shCh) { switchTab('graph'); state.gMode = 'chain'; document.getElementById('graphSelect').value = 'chain:' + shCh.getAttribute('data-show-chain'); renderGraph(); return; }
+        const shHub = e.target.closest('[data-show-hub]'); if (shHub) { switchTab('graph'); state.gMode = 'net'; document.getElementById('graphSelect').value = 'acc:' + shHub.getAttribute('data-show-hub'); renderGraph(); return; }
+        if (e.target.id === 'btnDosPrint') safePrint();
+        if (e.target.id === 'btnDosCsv' && state.selectedAcc) {
+          const rows = state.scored.filter(r => r.sender_account === state.selectedAcc || r.receiver_account === state.selectedAcc);
+          downloadFile(`${state.selectedAcc}.csv`, ['transaction_id,timestamp,amount,risk_score', ...rows.map(r => `${r.transaction_id},${r.timestamp},${r.amount},${r.score}`)].join('\n'), 'text/csv;charset=utf-8');
+        }
+      });
+      document.body.addEventListener('change', e => {
+        const st = e.target.closest('[data-set-status]');
+        if (st) { const id = st.getAttribute('data-set-status'); state.statuses[id] = st.value; logEvent(`${id} → ${statusLabel(st.value)}`); renderDataTab(state.scored.filter(r => r.score >= state.threshold)); renderAuditTab(); }
+      });
+      document.body.addEventListener('input', e => {
+        const rw = e.target.closest('[data-rule-w]');
+        if (rw) { state.weights[rw.getAttribute('data-rule-w')] = Number(rw.value); renderAll(); }
+      });
+    }
+
+    window.addEventListener('error', e => { const db = document.getElementById('diagBanner'); if (db && e?.message) { db.textContent = e.message; db.classList.add('show'); } });
+
+    function boot() {
+      try {
+        applyTheme(); applyLang();
+        bindSmartCity('cityData', 'cityDdData', 'cityClearData', () => { state.dataPage = 1; renderDataTab(state.scored.filter(r => r.score >= state.threshold)); });
+        bindSmartCity('cityRisk', 'cityDdRisk', 'cityClearRisk', () => { state.riskLimit = 25; renderRisksTab(); });
+        wire();
+        loadDataset(buildDemoRows(), 'demo_1000.csv', true);
+      } catch (err) {
+        const db = document.getElementById('diagBanner'); if (db) { db.textContent = String(err?.message || err); db.classList.add('show'); }
+      }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+  })();
+  </script>
+</body>
+</html>
