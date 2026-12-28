@@ -49,7 +49,7 @@ TRACE Lite — проект для демонстрации возможност
 
 <p>Платформа анализа финансовых транзакций</p>
 
-<a href="https://ТВОЙ-ЛОГИН.github.io/trace-lite/">
+<a href="https://zhomartuly12.github.io/trace-lite/">
   <img src="https://img.shields.io/badge/ОТКРЫТЬ_TRACE_LITE-2ea44f?style=for-the-badge" />
 </a>
 
